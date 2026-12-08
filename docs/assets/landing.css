@@ -1,0 +1,313 @@
+/* Hallmark · shape: Session · genre: modern-minimal · theme: Console (by request: match PackUpdate) · job: try · draw: synapse-landing
+ * hero: Split · nav: edge wordmark + actions · footer: mast · imagery: none · signature: install session well · console: graphite
+ * axes: dark/grotesk-sans/chromatic-amber · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
+@import url("./tokens.css");
+@import url("./base.css");
+
+body {
+  font-variant-numeric: tabular-nums;
+}
+
+h1, h2, h3 {
+  font-weight: var(--display-weight);
+  letter-spacing: var(--tracking-display);
+  line-height: 1.05;
+}
+
+a {
+  color: var(--color-ink-2);
+  text-decoration-style: dotted;
+}
+
+a:hover {
+  color: var(--color-accent);
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  padding-block: var(--space-lg);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+
+.wordmark {
+  font-weight: var(--display-weight);
+  letter-spacing: var(--tracking-display);
+  text-decoration: none;
+  color: var(--color-ink);
+}
+
+.wordmark:hover {
+  color: var(--color-accent);
+}
+
+.nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.nav-links a {
+  text-decoration: none;
+  color: var(--color-muted);
+}
+
+.nav-links a:hover {
+  color: var(--color-accent);
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--gap-columns);
+  align-items: end;
+  padding-block: var(--section-gap-s) var(--space-2xl);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+
+.hero h1 {
+  max-width: 16ch;
+  font-size: var(--text-display-s);
+  margin-bottom: var(--space-md);
+}
+
+.hero .lead {
+  color: var(--color-ink-2);
+  margin-bottom: var(--space-xl);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.65rem 1.1rem;
+  border: var(--rule-hair) solid var(--color-ink-2);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) steps(1), color var(--dur-micro) steps(1), border-color var(--dur-micro) steps(1);
+}
+
+.btn:hover {
+  background: var(--color-paper-3);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.btn:active {
+  background: var(--color-paper-3);
+  color: var(--color-accent);
+}
+
+.btn--primary {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+.btn--primary:hover,
+.btn--primary:active {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.btn:focus-visible,
+.copy:focus-visible,
+.well-tabs button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.well {
+  background: var(--color-paper-2);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
+  padding: var(--space-lg);
+  min-width: 0;
+}
+
+.well-tabs {
+  display: flex;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+
+.well-tabs button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  padding: 0 0 var(--space-xs);
+  margin: 0;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  font-size: var(--text-sm);
+}
+
+.well-tabs button[aria-selected="true"] {
+  color: var(--color-accent);
+  border-bottom-color: var(--color-accent);
+  background: transparent;
+}
+
+.session {
+  margin: 0;
+  font-family: var(--font-outlier);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+  color: var(--color-cool);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.session .prompt {
+  color: var(--color-muted);
+}
+
+.session .arg {
+  color: var(--color-accent);
+}
+
+.session-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.copy {
+  flex-shrink: 0;
+  appearance: none;
+  border: var(--rule-hair) solid var(--color-rule);
+  background: transparent;
+  color: var(--color-muted);
+  padding: 0.35rem 0.55rem;
+  cursor: pointer;
+  font-size: var(--text-xs);
+}
+
+.copy:hover,
+.copy[data-copied="true"] {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.section {
+  padding-block: var(--space-2xl);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+
+.section h2 {
+  font-size: var(--text-title);
+  margin-bottom: var(--space-lg);
+  color: var(--color-muted);
+  font-weight: 400;
+  letter-spacing: 0;
+  max-width: none;
+}
+
+.ref-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ref-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--space-md);
+  padding-block: var(--space-md);
+  border-top: var(--rule-hair) solid var(--color-rule);
+  align-items: baseline;
+}
+
+.ref-list li:last-child {
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+
+.ref-list a {
+  font-size: var(--text-title);
+  text-decoration: none;
+  color: var(--color-ink);
+}
+
+.ref-list a:hover {
+  color: var(--color-accent);
+}
+
+.ref-list span {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.site-footer {
+  padding-block: var(--space-2xl) var(--space-3xl);
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.site-footer .wordmark {
+  font-size: var(--text-lg);
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.footer-links a {
+  color: var(--color-muted);
+  text-decoration: none;
+}
+
+.footer-links a:hover {
+  color: var(--color-accent);
+}
+
+.note {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 60rem) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ref-list li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-xs);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
+}

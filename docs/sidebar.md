@@ -1,4 +1,5 @@
-- [Home](/)
+- [Home](./)
+- [Docs home](README.md)
 - [Getting Started](getting-started.md)
 - [Init Templates](init-templates.md)
 - [CLI Examples](cli-examples.md)
