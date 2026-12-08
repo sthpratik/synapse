@@ -1,0 +1,35 @@
+<%- include('partials/header') %>
+<header class="page-head">
+  <h1>Health</h1>
+  <div class="page-head__meta">
+    <% if (ok) { %>
+      <span class="chip chip--ok">ok</span>
+    <% } else { %>
+      <span class="chip chip--bad">down</span>
+    <% } %>
+    <a class="btn btn--quiet" href="/api/health">API JSON</a>
+  </div>
+  <p class="lede">Queue and capacity for this Synapse instance.</p>
+</header>
+
+<section class="panels panels--stats" aria-label="Health readings">
+  <div>
+    <p class="stat__label">Status</p>
+    <p class="stat__value <%= ok ? 'stat__value--ok' : 'stat__value--bad' %>"><%= ok ? 'ok' : 'down' %></p>
+  </div>
+  <div>
+    <p class="stat__label">Queue depth</p>
+    <p class="stat__value stat__value--cool"><%= queueDepth %></p>
+  </div>
+  <div>
+    <p class="stat__label">Running</p>
+    <p class="stat__value"><%= running %></p>
+    <p class="stat__hint">max <%= maxConcurrent %></p>
+  </div>
+  <div>
+    <p class="stat__label">Report TTL</p>
+    <p class="stat__value"><%= reportTtlDays %></p>
+    <p class="stat__hint">days</p>
+  </div>
+</section>
+<%- include('partials/footer') %>

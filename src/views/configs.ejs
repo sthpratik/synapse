@@ -1,0 +1,28 @@
+<%- include('partials/header') %>
+<header class="page-head">
+  <h1>Configs</h1>
+  <div class="page-head__meta">
+    <span class="chip chip--instrument"><%= configs.length %> mounted</span>
+    <a class="btn btn--quiet" href="/api/configs">API JSON</a>
+  </div>
+  <p class="lede">YAML and JSON files in CONFIG_DIR. Trigger starts a run.</p>
+</header>
+
+<section class="panel" aria-labelledby="mounted-heading">
+  <div class="panel__head">
+    <h2 id="mounted-heading">Mounted configs</h2>
+  </div>
+  <% if (!configs.length) { %>
+    <p class="empty">No YAML or JSON in CONFIG_DIR yet. Mount a file, then refresh.</p>
+  <% } else { %>
+    <ul class="config-list">
+      <% configs.forEach(function(c) { %>
+        <li>
+          <span class="file-list__path"><%= c %></span>
+          <a class="btn btn--primary" href="/api/runs/trigger/<%= encodeURIComponent(c) %>">Trigger</a>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+<%- include('partials/footer') %>

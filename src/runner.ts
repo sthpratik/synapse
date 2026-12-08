@@ -219,20 +219,30 @@ export class SynapseRunner {
       const logContent = fs.readFileSync(logFile, 'utf-8');
       const comparisonResults = [];
       
-      // Parse each line for comparison data
+      // Parse each line for comparison data (k6 wraps console JSON as msg="{\"type\":...}")
       const lines = logContent.split('\n');
       for (const line of lines) {
-        if (line.includes('"type":"comparison"')) {
-          try {
-            const jsonStart = line.indexOf('{"type":"comparison"');
-            if (jsonStart !== -1) {
-              const jsonStr = line.substring(jsonStart);
-              const data = JSON.parse(jsonStr);
-              comparisonResults.push(data);
+        const raw =
+          line.includes('"type":"comparison"') || line.includes('\\"type\\":\\"comparison\\"')
+            ? line
+            : '';
+        if (!raw) continue;
+        try {
+          let jsonStr: string | null = null;
+          const plainStart = raw.indexOf('{"type":"comparison"');
+          if (plainStart !== -1) {
+            jsonStr = raw.substring(plainStart);
+          } else {
+            const msgMatch = raw.match(/msg="(\{.*\})"/);
+            if (msgMatch?.[1]) {
+              jsonStr = msgMatch[1].replace(/\\"/g, '"').replace(/\\\\/g, '\\');
             }
-          } catch (e) {
-            // Skip invalid JSON lines
           }
+          if (!jsonStr) continue;
+          const data = JSON.parse(jsonStr);
+          if (data?.type === 'comparison') comparisonResults.push(data);
+        } catch {
+          // Skip invalid JSON lines
         }
       }
 

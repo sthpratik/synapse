@@ -1,69 +1,167 @@
 <%- include('partials/header') %>
-<section class="hero">
-  <h1>Run <code><%= run.id %></code></h1>
-  <p>
-    <span class="status status-<%= run.status %>"><%= run.status %></span>
-    · <%= run.configName %>
-    · <%= run.trigger %>
-    <% if (typeof shared !== 'undefined' && shared) { %> · shared view<% } %>
-  </p>
-</section>
+<%
+  const duration = formatDuration(run.startedAt, run.finishedAt);
+  const statusChip =
+    run.status === 'succeeded' ? 'chip--ok' :
+    run.status === 'failed' ? 'chip--bad' :
+    run.status === 'running' ? 'chip--warn' : '';
+%>
+<header class="page-head">
+  <h1>Run <%= shortId(run.id) %></h1>
+  <div class="page-head__meta">
+    <span class="chip <%= statusChip %>"><%= run.status %></span>
+    <span class="chip chip--instrument"><%= run.configName %></span>
+    <span class="chip chip--person"><%= run.trigger %></span>
+    <% if (typeof shared !== 'undefined' && shared) { %>
+      <span class="chip">shared view</span>
+    <% } %>
+  </div>
+  <p class="lede measured"><%= run.id %></p>
+</header>
 
-<section class="panel">
-  <h2>Timeline</h2>
-  <dl class="meta">
-    <div><dt>Created</dt><dd><%= run.createdAt %></dd></div>
-    <div><dt>Started</dt><dd><%= run.startedAt || '—' %></dd></div>
-    <div><dt>Finished</dt><dd><%= run.finishedAt || '—' %></dd></div>
-    <div><dt>Error</dt><dd><%= run.error || '—' %></dd></div>
-  </dl>
-  <% if (typeof shared === 'undefined' || !shared) { %>
-    <button type="button" id="share-btn">Create / copy share link</button>
-    <p class="muted" id="share-result">
-      <% if (shareUrl) { %>Existing: <a href="<%= shareUrl %>"><%= shareUrl %></a><% } %>
-    </p>
-  <% } else if (shareUrl) { %>
-    <p>Share URL: <a href="<%= shareUrl %>"><%= shareUrl %></a></p>
+<div class="stack">
+  <% if (run.summary) { %>
+    <section class="panels panels--stats" aria-label="Summary">
+      <div>
+        <p class="stat__label">Artifacts</p>
+        <p class="stat__value"><%= run.summary.totalArtifacts %></p>
+      </div>
+      <div>
+        <p class="stat__label">Comparison rows</p>
+        <p class="stat__value stat__value--cool"><%= run.summary.comparisonRows != null ? run.summary.comparisonRows : '—' %></p>
+      </div>
+      <div>
+        <p class="stat__label">Successful</p>
+        <p class="stat__value <%= run.summary.failed ? 'stat__value--bad' : 'stat__value--ok' %>">
+          <%= run.summary.successful != null ? run.summary.successful : '—' %>
+          <% if (run.summary.failed != null) { %><span class="stat__hint">failed <%= run.summary.failed %></span><% } %>
+        </p>
+      </div>
+      <div>
+        <p class="stat__label">Duration</p>
+        <p class="stat__value"><%= duration || '—' %></p>
+      </div>
+    </section>
   <% } %>
-</section>
 
-<section class="panel">
-  <h2>Summary</h2>
-  <% if (!run.summary) { %>
-    <p class="muted">No summary yet (run still queued/running).</p>
-  <% } else { %>
-    <ul>
-      <li>Artifacts: <%= run.summary.totalArtifacts %></li>
-      <li>CSV reports: <%= run.summary.csvReports.length %></li>
-      <li>JSON reports: <%= run.summary.jsonReports.length %></li>
-      <li>Screenshots: <%= run.summary.screenshots.length %></li>
-      <% if (run.summary.comparisonRows != null) { %>
-        <li>Comparison rows: <%= run.summary.comparisonRows %></li>
+  <section class="panel" aria-labelledby="timeline-heading">
+    <div class="panel__head">
+      <h2 id="timeline-heading">Timeline</h2>
+    </div>
+    <ol class="trail">
+      <li>
+        <div class="trail__label">Created</div>
+        <div class="trail__when"><%= run.createdAt %></div>
+      </li>
+      <li>
+        <div class="trail__label">Started</div>
+        <div class="trail__when"><%= run.startedAt || '—' %></div>
+      </li>
+      <li>
+        <div class="trail__label">Finished</div>
+        <div class="trail__when"><%= run.finishedAt || '—' %></div>
+      </li>
+      <% if (run.error) { %>
+        <li>
+          <div class="trail__label">Error</div>
+          <div class="trail__value"><%= run.error %></div>
+        </li>
       <% } %>
-      <% if (run.summary.successful != null) { %>
-        <li>Successful: <%= run.summary.successful %> / Failed: <%= run.summary.failed %></li>
-      <% } %>
-    </ul>
-  <% } %>
-</section>
+    </ol>
+    <% if (typeof shared === 'undefined' || !shared) { %>
+      <div class="share-row">
+        <button type="button" class="btn btn--primary" id="share-btn">Create share link</button>
+        <p id="share-result">
+          <% if (shareUrl) { %>Existing: <a href="<%= shareUrl %>"><%= shareUrl %></a><% } %>
+        </p>
+      </div>
+    <% } else if (shareUrl) { %>
+      <p class="panel__note">Share URL: <a href="<%= shareUrl %>"><%= shareUrl %></a></p>
+    <% } %>
+  </section>
 
-<section class="panel">
-  <h2>Artifacts</h2>
-  <% if (!run.artifacts || !run.artifacts.length) { %>
-    <p class="muted">None yet.</p>
-  <% } else { %>
-    <ul class="files">
-      <% run.artifacts.forEach(function(f) { %>
-        <li><a href="/api/runs/<%= run.id %>/files?path=<%= encodeURIComponent(f) %>"><%= f %></a></li>
+  <section class="panel" aria-labelledby="config-heading">
+    <% if (!configYaml) { %>
+      <div class="panel__head"><h2 id="config-heading">Config used</h2></div>
+      <p class="empty">No config snapshot found for this run.</p>
+    <% } else { %>
+      <details class="disclosure">
+        <summary>
+          <h2 id="config-heading">Config used</h2>
+          <span class="chip chip--instrument"><%= run.configName %></span>
+        </summary>
+        <div class="disclosure__body">
+          <div class="btn-row" style="margin-bottom: var(--space-sm)">
+            <a class="btn btn--quiet" href="/runs/<%= run.id %>/config">Open full page</a>
+          </div>
+          <div class="well"><pre class="code-block"><%= configYaml %></pre></div>
+        </div>
+      </details>
+    <% } %>
+  </section>
+
+  <section class="panel" aria-labelledby="reports-heading">
+    <div class="panel__head">
+      <h2 id="reports-heading">Reports</h2>
+    </div>
+    <% if (!run.summary) { %>
+      <p class="empty">No summary yet. The run is still queued or running.</p>
+    <% } else if (run.summary.csvReports && run.summary.csvReports.length) { %>
+      <div class="btn-row">
+        <% run.summary.csvReports.forEach(function(f) { %>
+          <a class="btn btn--primary" href="/runs/<%= run.id %>/view?path=<%= encodeURIComponent(f) %>">Open <%= f %></a>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <p class="empty">No CSV report for this run. Open an artifact below.</p>
+    <% } %>
+  </section>
+
+  <section class="panel" aria-labelledby="artifacts-heading">
+    <div class="panel__head">
+      <h2 id="artifacts-heading">Artifacts</h2>
+      <p class="panel__note"><%= (run.artifacts && run.artifacts.length) || 0 %> files</p>
+    </div>
+    <% if (!run.artifacts || !run.artifacts.length) { %>
+      <p class="empty">None yet.</p>
+    <% } else { %>
+      <ul class="file-list">
+        <% run.artifacts.forEach(function(f) { %>
+          <li>
+            <div class="file-list__name">
+              <span class="chip chip--instrument"><%= artifactBadge(f) %></span>
+              <span class="file-list__path"><%= f %></span>
+            </div>
+            <div class="btn-row">
+              <a class="btn" href="/runs/<%= run.id %>/view?path=<%= encodeURIComponent(f) %>">View</a>
+              <a class="btn btn--quiet" href="/api/runs/<%= run.id %>/files?path=<%= encodeURIComponent(f) %>&download=1">Download</a>
+            </div>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </section>
+
+  <section class="panel" aria-labelledby="options-heading">
+    <div class="panel__head">
+      <h2 id="options-heading">Options</h2>
+    </div>
+    <div class="option-grid">
+      <% Object.keys(run.options || {}).forEach(function(key) { %>
+        <div class="option">
+          <span class="option__key"><%= key %></span>
+          <span class="option__val"><%= String(run.options[key]) %></span>
+        </div>
       <% }) %>
-    </ul>
-  <% } %>
-</section>
-
-<section class="panel">
-  <h2>Options</h2>
-  <pre><%= JSON.stringify(run.options, null, 2) %></pre>
-</section>
+    </div>
+    <details class="disclosure" style="margin-top: var(--space-md)">
+      <summary><span class="panel__note">Raw JSON</span></summary>
+      <div class="disclosure__body">
+        <div class="well"><pre class="code-block"><%= JSON.stringify(run.options, null, 2) %></pre></div>
+      </div>
+    </details>
+  </section>
+</div>
 
 <% if (typeof shared === 'undefined' || !shared) { %>
 <script>

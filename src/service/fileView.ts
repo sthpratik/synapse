@@ -1,0 +1,147 @@
+import fs from 'fs';
+import path from 'path';
+
+export type FileViewKind = 'csv' | 'json' | 'yaml' | 'text' | 'image' | 'binary';
+
+export interface ComparisonRowView {
+  iteration: string | number;
+  url1: string;
+  url2: string;
+  responseTime?: string | number;
+  url1Status?: string | number;
+  url2Status?: string | number;
+  url1Size?: string | number;
+  url2Size?: string | number;
+  sizeMatch?: boolean | string;
+  similarity?: number;
+  timestamp?: string;
+}
+
+export interface FileViewModel {
+  path: string;
+  kind: FileViewKind;
+  text?: string;
+  jsonPretty?: string;
+  json?: unknown;
+  comparisonRows?: ComparisonRowView[];
+  csv?: { headers: string[]; rows: string[][] };
+  imageUrl?: string;
+  downloadUrl: string;
+}
+
+export function classifyArtifact(relativePath: string): FileViewKind {
+  const ext = path.extname(relativePath).toLowerCase();
+  if (ext === '.csv') return 'csv';
+  if (ext === '.json') return 'json';
+  if (ext === '.yml' || ext === '.yaml') return 'yaml';
+  if (/\.(png|jpe?g|webp|gif)$/i.test(ext)) return 'image';
+  if (/\.(log|txt|js|md)$/i.test(ext)) return 'text';
+  return 'binary';
+}
+
+export function artifactBadge(relativePath: string): string {
+  const kind = classifyArtifact(relativePath);
+  if (kind === 'csv') return 'CSV';
+  if (kind === 'json') return 'JSON';
+  if (kind === 'yaml') return 'YAML';
+  if (kind === 'image') return 'Image';
+  if (kind === 'text') return path.extname(relativePath).slice(1).toUpperCase() || 'Text';
+  return 'File';
+}
+
+export function buildFileView(
+  absolutePath: string,
+  relativePath: string,
+  runId: string
+): FileViewModel {
+  const kind = classifyArtifact(relativePath);
+  const downloadUrl = `/api/runs/${runId}/files?path=${encodeURIComponent(relativePath)}&download=1`;
+  const base: FileViewModel = { path: relativePath, kind, downloadUrl };
+
+  if (kind === 'image') {
+    return {
+      ...base,
+      imageUrl: `/api/runs/${runId}/files?path=${encodeURIComponent(relativePath)}`
+    };
+  }
+
+  if (kind === 'binary') return base;
+
+  const raw = fs.readFileSync(absolutePath, 'utf8');
+  if (kind === 'json') {
+    try {
+      const parsed = JSON.parse(raw);
+      return {
+        ...base,
+        json: parsed,
+        jsonPretty: JSON.stringify(parsed, null, 2),
+        comparisonRows: extractComparisonRows(parsed)
+      };
+    } catch {
+      return { ...base, kind: 'text', text: raw };
+    }
+  }
+  if (kind === 'csv') {
+    return { ...base, csv: parseCsv(raw), text: raw };
+  }
+  return { ...base, text: raw };
+}
+
+function extractComparisonRows(parsed: unknown): ComparisonRowView[] | undefined {
+  if (!Array.isArray(parsed) || !parsed.length) return undefined;
+  const first = parsed[0];
+  if (!first || typeof first !== 'object') return undefined;
+  const row = first as Record<string, unknown>;
+  if (!('similarity' in row || 'sizeMatch' in row) || !('url1' in row)) return undefined;
+  return parsed.map((item, i) => {
+    const r = item as Record<string, unknown>;
+    const sim = Number(r.similarity);
+    return {
+      iteration: (r.iteration as string | number) ?? i,
+      url1: String(r.url1 ?? ''),
+      url2: String(r.url2 ?? ''),
+      responseTime: r.responseTime as string | number | undefined,
+      url1Status: r.url1Status as string | number | undefined,
+      url2Status: r.url2Status as string | number | undefined,
+      url1Size: r.url1Size as string | number | undefined,
+      url2Size: r.url2Size as string | number | undefined,
+      sizeMatch: r.sizeMatch as boolean | string | undefined,
+      similarity: Number.isFinite(sim) ? sim : undefined,
+      timestamp: r.timestamp != null ? String(r.timestamp) : undefined
+    };
+  });
+}
+
+function parseCsv(content: string): { headers: string[]; rows: string[][] } {
+  const lines = content.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.length > 0);
+  if (!lines.length) return { headers: [], rows: [] };
+  const headers = splitCsvLine(lines[0]);
+  const rows = lines.slice(1).map(splitCsvLine);
+  return { headers, rows };
+}
+
+function splitCsvLine(line: string): string[] {
+  const result: string[] = [];
+  let current = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+      continue;
+    }
+    if (ch === ',' && !inQuotes) {
+      result.push(current);
+      current = '';
+      continue;
+    }
+    current += ch;
+  }
+  result.push(current);
+  return result;
+}

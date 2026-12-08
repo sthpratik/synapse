@@ -41,7 +41,7 @@ docker compose up --build
 | `/configs` | Mounted YAML/JSON configs |
 | `/data` | Run history, artifacts, share index |
 
-Image includes Node 26, K6, and Chromium (`PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium`).
+Image includes Node 26, K6 (GitHub release binary for amd64/arm64), and Chromium (`PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium`).
 
 ## Environment
 

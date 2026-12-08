@@ -1,0 +1,117 @@
+<%- include('partials/header') %>
+<%
+  const backHref = (typeof shared !== 'undefined' && shared)
+    ? '/share/' + shareToken
+    : '/runs/' + run.id;
+%>
+<header class="page-head">
+  <h1><%= file.path %></h1>
+  <div class="page-head__meta">
+    <span class="chip chip--instrument"><%= file.kind %></span>
+    <a class="btn btn--quiet" href="<%= backHref %>">Back to run</a>
+    <a class="btn" href="<%= file.downloadUrl %>">Download</a>
+  </div>
+  <p class="lede measured">Run <%= run.id %></p>
+</header>
+
+<section class="panel">
+  <% if (file.kind === 'csv' && file.csv) { %>
+    <div class="toolbar">
+      <div class="field">
+        <label for="table-filter">Filter rows</label>
+        <input id="table-filter" type="search" name="filter" placeholder="Match any cell" data-filter-table="#report-table" autocomplete="off" />
+      </div>
+      <p class="panel__note measured"><%= file.csv.rows.length %> rows</p>
+    </div>
+    <div class="table-wrap">
+      <table class="data report-table" id="report-table">
+        <thead>
+          <tr>
+            <% file.csv.headers.forEach(function(h) { %>
+              <th scope="col"><%= h %></th>
+            <% }) %>
+          </tr>
+        </thead>
+        <tbody>
+          <% file.csv.rows.forEach(function(row) { %>
+            <tr>
+              <% row.forEach(function(cell, i) { %>
+                <td class="measured" data-label="<%= file.csv.headers[i] || '' %>"><%= cell %></td>
+              <% }) %>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <details class="disclosure" style="margin-top: var(--space-md)">
+      <summary><span class="panel__note">Raw CSV</span></summary>
+      <div class="disclosure__body">
+        <div class="well"><pre class="code-block"><%= file.text %></pre></div>
+      </div>
+    </details>
+
+  <% } else if (file.comparisonRows && file.comparisonRows.length) { %>
+    <div class="toolbar">
+      <div class="field">
+        <label for="cmp-filter">Filter comparisons</label>
+        <input id="cmp-filter" type="search" name="filter" placeholder="URL or status" data-filter-list="#cmp-list" autocomplete="off" />
+      </div>
+      <p class="panel__note measured"><%= file.comparisonRows.length %> comparisons</p>
+    </div>
+    <div class="cmp-list" id="cmp-list">
+      <% file.comparisonRows.forEach(function(row) { %>
+        <%
+          const sim = row.similarity != null ? Number(row.similarity) : null;
+          const match = row.sizeMatch === true || row.sizeMatch === 'true' || sim === 100;
+          const mismatch = row.sizeMatch === false || row.sizeMatch === 'false' || (sim != null && sim < 100);
+        %>
+        <article class="cmp <%= match ? 'cmp--match' : '' %> <%= mismatch && !match ? 'cmp--mismatch' : '' %>" data-filter-text="<%= [row.url1, row.url2, row.url1Status, row.url2Status, row.similarity].join(' ') %>">
+          <div class="cmp__top">
+            <span class="cmp__iter">iteration <%= row.iteration %></span>
+            <span class="cmp__sim"><%= sim != null ? sim + '%' : '—' %></span>
+          </div>
+          <% if (sim != null) { %>
+            <div class="bar" aria-hidden="true"><span style="width: <%= Math.max(0, Math.min(100, sim)) %>%"></span></div>
+          <% } %>
+          <div class="cmp__urls">
+            <div><a href="<%= row.url1 %>" rel="noopener noreferrer" target="_blank"><%= row.url1 %></a></div>
+            <div><a href="<%= row.url2 %>" rel="noopener noreferrer" target="_blank"><%= row.url2 %></a></div>
+          </div>
+          <div class="cmp__meta">
+            <% if (row.responseTime != null) { %><span>time <span class="measured"><%= row.responseTime %> ms</span></span><% } %>
+            <% if (row.url1Status != null) { %><span>status <span class="measured"><%= row.url1Status %>/<%= row.url2Status %></span></span><% } %>
+            <% if (row.url1Size != null) { %><span>size <span class="measured"><%= row.url1Size %>/<%= row.url2Size %></span></span><% } %>
+            <% if (row.timestamp) { %><span class="measured"><%= row.timestamp %></span><% } %>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+    <details class="disclosure" style="margin-top: var(--space-md)">
+      <summary><span class="panel__note">Raw JSON</span></summary>
+      <div class="disclosure__body">
+        <div class="well"><pre class="code-block"><%= file.jsonPretty %></pre></div>
+      </div>
+    </details>
+
+  <% } else if (file.kind === 'json' && file.json != null) { %>
+    <div class="json-tree">
+      <%- include('partials/json-node', { value: file.json, keyName: null, depth: 0 }) %>
+    </div>
+    <details class="disclosure" style="margin-top: var(--space-md)">
+      <summary><span class="panel__note">Raw JSON</span></summary>
+      <div class="disclosure__body">
+        <div class="well"><pre class="code-block"><%= file.jsonPretty %></pre></div>
+      </div>
+    </details>
+
+  <% } else if (file.kind === 'image' && file.imageUrl) { %>
+    <img class="report-image" src="<%= file.imageUrl %>" alt="<%= file.path %>" width="1200" height="800" />
+
+  <% } else if (file.text != null) { %>
+    <div class="well"><pre class="code-block"><%= file.text %></pre></div>
+
+  <% } else { %>
+    <p class="empty">Binary file. <a href="<%= file.downloadUrl %>">Download</a> to open.</p>
+  <% } %>
+</section>
+<%- include('partials/footer') %>

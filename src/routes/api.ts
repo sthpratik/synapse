@@ -150,11 +150,36 @@ export function createApiRouter(
     });
   });
 
+  router.get('/runs/:id/config', (req, res) => {
+    const run = store.get(req.params.id);
+    if (!run) return res.status(404).json({ error: 'Run not found' });
+    const yaml = store.readConfig(req.params.id);
+    if (yaml == null) return res.status(404).json({ error: 'Config not found' });
+    res.type('text/yaml').send(yaml);
+  });
+
   router.get('/runs/:id/files', (req, res) => {
     const relative = typeof req.query.path === 'string' ? req.query.path : '';
     if (!relative) return res.status(400).json({ error: 'Query path is required' });
     const full = store.resolveArtifact(req.params.id, relative);
     if (!full) return res.status(404).json({ error: 'File not found' });
+    const download = req.query.download === '1' || req.query.download === 'true';
+    const ext = relative.split('.').pop()?.toLowerCase();
+    const type =
+      ext === 'csv'
+        ? 'text/csv; charset=utf-8'
+        : ext === 'json'
+          ? 'application/json; charset=utf-8'
+          : ext === 'log' || ext === 'txt'
+            ? 'text/plain; charset=utf-8'
+            : ext === 'yml' || ext === 'yaml'
+              ? 'text/yaml; charset=utf-8'
+              : undefined;
+    if (type) res.type(type);
+    res.setHeader(
+      'Content-Disposition',
+      `${download ? 'attachment' : 'inline'}; filename="${relative.split('/').pop()}"`
+    );
     res.sendFile(full);
   });
 

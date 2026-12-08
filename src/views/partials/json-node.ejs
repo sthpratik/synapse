@@ -1,0 +1,29 @@
+<%
+  const depth = typeof depth === 'number' ? depth : 0;
+  const label = typeof keyName === 'string' ? keyName : null;
+%>
+<% if (value === null || value === undefined) { %>
+  <div class="json-kv"><% if (label != null) { %><dt><%= label %></dt><% } %><dd class="measured">null</dd></div>
+<% } else if (typeof value === 'boolean' || typeof value === 'number') { %>
+  <div class="json-kv"><% if (label != null) { %><dt><%= label %></dt><% } %><dd class="measured"><%= value %></dd></div>
+<% } else if (typeof value === 'string') { %>
+  <div class="json-kv"><% if (label != null) { %><dt><%= label %></dt><% } %><dd class="measured"><%= value %></dd></div>
+<% } else if (Array.isArray(value)) { %>
+  <details class="json-branch" <%= depth < 1 ? 'open' : '' %>>
+    <summary><%= label != null ? label : 'list' %> (<%= value.length %>)</summary>
+    <% value.forEach(function(item, i) { %>
+      <%- include('json-node', { value: item, keyName: String(i), depth: depth + 1 }) %>
+    <% }) %>
+  </details>
+<% } else if (typeof value === 'object') { %>
+  <details class="json-branch" <%= depth < 1 ? 'open' : '' %>>
+    <summary><%= label != null ? label : 'object' %></summary>
+    <dl class="json-tree">
+      <% Object.keys(value).forEach(function(k) { %>
+        <%- include('json-node', { value: value[k], keyName: k, depth: depth + 1 }) %>
+      <% }) %>
+    </dl>
+  </details>
+<% } else { %>
+  <div class="json-kv"><% if (label != null) { %><dt><%= label %></dt><% } %><dd class="measured"><%= String(value) %></dd></div>
+<% } %>

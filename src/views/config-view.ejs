@@ -1,0 +1,12 @@
+<%- include('partials/header') %>
+<header class="page-head">
+  <h1>Config <%= run.configName %></h1>
+  <div class="page-head__meta">
+    <a class="btn btn--quiet" href="/runs/<%= run.id %>">Back to run</a>
+  </div>
+  <p class="lede measured">Run <%= run.id %></p>
+</header>
+<section class="panel">
+  <div class="well"><pre class="code-block"><%= configYaml %></pre></div>
+</section>
+<%- include('partials/footer') %>

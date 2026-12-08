@@ -8,6 +8,7 @@ import { purgeExpiredRuns, startRetentionLoop } from './service/retention';
 import { RunStore } from './service/runStore';
 import { createApiRouter } from './routes/api';
 import { createUiRouter } from './routes/ui';
+import { artifactBadge } from './service/fileView';
 
 const PORT = Number(process.env.PORT || 3000);
 const DATA_DIR = path.resolve(process.env.DATA_DIR || './data');
@@ -33,13 +34,23 @@ const viewsDir = path.join(__dirname, 'views');
 
 app.set('view engine', 'ejs');
 app.set('views', viewsDir);
+app.locals.artifactBadge = artifactBadge;
+app.locals.shortId = (id: string) => (id && id.length > 12 ? `${id.slice(0, 8)}…` : id);
+app.locals.formatDuration = (start?: string | null, end?: string | null) => {
+  if (!start || !end) return null;
+  const ms = new Date(end).getTime() - new Date(start).getTime();
+  if (!Number.isFinite(ms) || ms < 0) return null;
+  if (ms < 1000) return `${ms}ms`;
+  if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`;
+  return `${Math.floor(ms / 60_000)}m ${Math.round((ms % 60_000) / 1000)}s`;
+};
 app.use(express.json({ limit: '2mb' }));
 app.use(express.text({ type: ['text/yaml', 'application/x-yaml', 'text/plain'], limit: '2mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use('/static', express.static(path.join(__dirname, 'public')));
 
 app.use('/api', createApiRouter(store, queue, configs));
-app.use(createUiRouter(store, configs));
+app.use(createUiRouter(store, configs, queue));
 
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error(err);

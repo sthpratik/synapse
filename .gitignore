@@ -32,3 +32,4 @@ docs/diagrams/*.visual-check.html
 # Validation test outputs
 validation/output/
 validation/*.log
+.hallmark/*

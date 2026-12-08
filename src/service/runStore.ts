@@ -111,6 +111,12 @@ export class RunStore {
     return path.join(this.runDir(id), 'config.yml');
   }
 
+  readConfig(id: string): string | null {
+    const p = this.configPath(id);
+    if (!fs.existsSync(p)) return null;
+    return fs.readFileSync(p, 'utf8');
+  }
+
   outputDir(id: string): string {
     return path.join(this.runDir(id), 'output');
   }

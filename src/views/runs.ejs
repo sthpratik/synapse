@@ -1,49 +1,71 @@
 <%- include('partials/header') %>
-<section class="hero">
+<header class="page-head">
   <h1>Runs</h1>
-  <p>Trigger load/comparison jobs via API. Cron and deploy hooks call the same endpoints.</p>
-</section>
+  <p class="lede">Trigger a mounted config, then open the run to read comparison results.</p>
+</header>
 
-<section class="panel">
-  <h2>Mounted configs</h2>
-  <% if (!configs.length) { %>
-    <p class="muted">No YAML/JSON files in CONFIG_DIR yet.</p>
-  <% } else { %>
-    <ul class="chips">
-      <% configs.forEach(function(c) { %>
-        <li><code><%= c %></code> · <a href="/api/runs/trigger/<%= encodeURIComponent(c) %>">trigger</a></li>
-      <% }) %>
-    </ul>
-  <% } %>
-</section>
-
-<section class="panel">
-  <h2>Recent runs</h2>
-  <% if (!runs.length) { %>
-    <p class="muted">No runs yet.</p>
-  <% } else { %>
-    <table>
-      <thead>
-        <tr>
-          <th>Created</th>
-          <th>Status</th>
-          <th>Config</th>
-          <th>Trigger</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        <% runs.forEach(function(r) { %>
-          <tr>
-            <td><%= r.createdAt %></td>
-            <td><span class="status status-<%= r.status %>"><%= r.status %></span></td>
-            <td><%= r.configName %></td>
-            <td><%= r.trigger %></td>
-            <td><a href="/runs/<%= r.id %>">View</a></td>
-          </tr>
+<div class="stack">
+  <section class="panel" aria-labelledby="configs-heading">
+    <div class="panel__head">
+      <h2 id="configs-heading">Mounted configs</h2>
+    </div>
+    <% if (!configs.length) { %>
+      <p class="empty">No YAML or JSON in CONFIG_DIR yet. Mount a file, then refresh.</p>
+    <% } else { %>
+      <ul class="config-list">
+        <% configs.forEach(function(c) { %>
+          <li>
+            <span class="file-list__path"><%= c %></span>
+            <a class="btn btn--primary" href="/api/runs/trigger/<%= encodeURIComponent(c) %>">Trigger</a>
+          </li>
         <% }) %>
-      </tbody>
-    </table>
-  <% } %>
-</section>
+      </ul>
+    <% } %>
+  </section>
+
+  <section class="panel" aria-labelledby="recent-heading">
+    <div class="panel__head">
+      <h2 id="recent-heading">Recent runs</h2>
+      <p class="panel__note"><%= runs.length %> recorded</p>
+    </div>
+    <% if (!runs.length) { %>
+      <p class="empty">No runs yet. Trigger a config above.</p>
+    <% } else { %>
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th scope="col">Created</th>
+              <th scope="col">Status</th>
+              <th scope="col">Config</th>
+              <th scope="col">Trigger</th>
+              <th scope="col"><span class="visually-hidden">Open</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% runs.forEach(function(r) { %>
+              <tr>
+                <td class="measured" data-label="Created"><%= r.createdAt %></td>
+                <td data-label="Status">
+                  <% if (r.status === 'succeeded') { %>
+                    <span class="chip chip--ok"><%= r.status %></span>
+                  <% } else if (r.status === 'failed') { %>
+                    <span class="chip chip--bad"><%= r.status %></span>
+                  <% } else if (r.status === 'running') { %>
+                    <span class="chip chip--warn"><%= r.status %></span>
+                  <% } else { %>
+                    <span class="chip"><%= r.status %></span>
+                  <% } %>
+                </td>
+                <td data-label="Config"><%= r.configName %></td>
+                <td data-label="Trigger"><%= r.trigger %></td>
+                <td data-label="Open"><a class="btn btn--quiet" href="/runs/<%= r.id %>">Open</a></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </section>
+</div>
 <%- include('partials/footer') %>
