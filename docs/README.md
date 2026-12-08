@@ -59,6 +59,11 @@ synapse run
 ### As a service
 
 ```bash
+# published image
+docker pull ghcr.io/sthpratik/synapse:latest
+docker run --rm -p 3000:3000 -v "$(pwd)/configs:/configs" -v "$(pwd)/data:/data" ghcr.io/sthpratik/synapse:latest
+
+# or from source
 CONFIG_DIR=./configs DATA_DIR=./data npm run server
 # or: docker compose up --build
 ```

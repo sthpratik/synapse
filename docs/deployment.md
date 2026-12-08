@@ -11,14 +11,29 @@ This guide covers publishing the Synapse CLI to NPM and running the HTTP service
 
 ## HTTP service (Docker)
 
-Preferred way to run Synapse on each deployment or behind external cron:
+Preferred way to run Synapse on each deployment or behind external cron.
+
+### Pull from GitHub Container Registry
+
+Published by Actions on push to `main` / `v*` tags: [`ghcr.io/sthpratik/synapse`](https://github.com/sthpratik/synapse/pkgs/container/synapse)
+
+```bash
+docker pull ghcr.io/sthpratik/synapse:latest
+
+docker run -d --name synapse -p 3000:3000 --restart unless-stopped \
+  -v "$(pwd)/configs:/configs" \
+  -v synapse-data:/data \
+  ghcr.io/sthpratik/synapse:latest
+```
+
+### Build from this repo
 
 ```bash
 docker compose up --build -d
 ```
 
 - Mount configs: `./configs` → `/configs`
-- Persist reports: named volume → `/data`
+- Persist reports: named volume or bind mount → `/data`
 - Health: `GET /api/health`
 - Trigger after deploy: `GET /api/runs/trigger/<config>.yml?compare=true`
 

@@ -37,7 +37,21 @@ synapse --help
 
 ### HTTP service (optional)
 
-Run comparisons/load tests via API with a report UI — useful on each deploy or from external cron:
+Run comparisons/load tests via API with a report UI — useful on each deploy or from external cron.
+
+**Container (no Node install):**
+
+```bash
+docker pull ghcr.io/sthpratik/synapse:latest
+mkdir -p configs data
+docker run --rm -p 3000:3000 \
+  -v "$(pwd)/configs:/configs" \
+  -v "$(pwd)/data:/data" \
+  ghcr.io/sthpratik/synapse:latest
+# open http://localhost:3000
+```
+
+**From source:**
 
 ```bash
 npm run build

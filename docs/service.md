@@ -30,7 +30,35 @@ Open `http://localhost:3000`.
 
 Seed configs go in `./configs` (example: `configs/default.yml`).
 
-### Docker
+### Docker — pull published image (recommended)
+
+CI pushes to GitHub Container Registry on every `main` commit and `v*` tag:
+
+[`ghcr.io/sthpratik/synapse`](https://github.com/sthpratik/synapse/pkgs/container/synapse)
+
+```bash
+docker pull ghcr.io/sthpratik/synapse:latest
+
+mkdir -p configs data
+docker run --rm -p 3000:3000 \
+  -e PORT=3000 \
+  -v "$(pwd)/configs:/configs" \
+  -v "$(pwd)/data:/data" \
+  ghcr.io/sthpratik/synapse:latest
+```
+
+Tags: `latest` (main), `sha-<commit>`, and semver when a `v*` tag is pushed (e.g. `1.2.0`).
+
+Pin a version:
+
+```bash
+docker run --rm -p 3000:3000 \
+  -v "$(pwd)/configs:/configs" \
+  -v "$(pwd)/data:/data" \
+  ghcr.io/sthpratik/synapse:1.2.0
+```
+
+### Docker — build locally
 
 ```bash
 docker compose up --build
