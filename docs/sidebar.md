@@ -22,6 +22,7 @@
 - [MCP Integration](mcp-integration.md)
 - [Output Files](output-files.md)
 - [Architecture](architecture.md)
+- [Sequence Diagrams](sequence-diagrams.md)
 - [API Reference](api-reference.md)
 
 **Development**
