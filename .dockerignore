@@ -1,0 +1,11 @@
+node_modules
+dist
+coverage
+output
+data
+logs
+.git
+docs
+mcp-server
+*.md
+!README.md

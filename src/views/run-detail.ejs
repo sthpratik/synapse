@@ -1,0 +1,86 @@
+<%- include('partials/header') %>
+<section class="hero">
+  <h1>Run <code><%= run.id %></code></h1>
+  <p>
+    <span class="status status-<%= run.status %>"><%= run.status %></span>
+    · <%= run.configName %>
+    · <%= run.trigger %>
+    <% if (typeof shared !== 'undefined' && shared) { %> · shared view<% } %>
+  </p>
+</section>
+
+<section class="panel">
+  <h2>Timeline</h2>
+  <dl class="meta">
+    <div><dt>Created</dt><dd><%= run.createdAt %></dd></div>
+    <div><dt>Started</dt><dd><%= run.startedAt || '—' %></dd></div>
+    <div><dt>Finished</dt><dd><%= run.finishedAt || '—' %></dd></div>
+    <div><dt>Error</dt><dd><%= run.error || '—' %></dd></div>
+  </dl>
+  <% if (typeof shared === 'undefined' || !shared) { %>
+    <button type="button" id="share-btn">Create / copy share link</button>
+    <p class="muted" id="share-result">
+      <% if (shareUrl) { %>Existing: <a href="<%= shareUrl %>"><%= shareUrl %></a><% } %>
+    </p>
+  <% } else if (shareUrl) { %>
+    <p>Share URL: <a href="<%= shareUrl %>"><%= shareUrl %></a></p>
+  <% } %>
+</section>
+
+<section class="panel">
+  <h2>Summary</h2>
+  <% if (!run.summary) { %>
+    <p class="muted">No summary yet (run still queued/running).</p>
+  <% } else { %>
+    <ul>
+      <li>Artifacts: <%= run.summary.totalArtifacts %></li>
+      <li>CSV reports: <%= run.summary.csvReports.length %></li>
+      <li>JSON reports: <%= run.summary.jsonReports.length %></li>
+      <li>Screenshots: <%= run.summary.screenshots.length %></li>
+      <% if (run.summary.comparisonRows != null) { %>
+        <li>Comparison rows: <%= run.summary.comparisonRows %></li>
+      <% } %>
+      <% if (run.summary.successful != null) { %>
+        <li>Successful: <%= run.summary.successful %> / Failed: <%= run.summary.failed %></li>
+      <% } %>
+    </ul>
+  <% } %>
+</section>
+
+<section class="panel">
+  <h2>Artifacts</h2>
+  <% if (!run.artifacts || !run.artifacts.length) { %>
+    <p class="muted">None yet.</p>
+  <% } else { %>
+    <ul class="files">
+      <% run.artifacts.forEach(function(f) { %>
+        <li><a href="/api/runs/<%= run.id %>/files?path=<%= encodeURIComponent(f) %>"><%= f %></a></li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+
+<section class="panel">
+  <h2>Options</h2>
+  <pre><%= JSON.stringify(run.options, null, 2) %></pre>
+</section>
+
+<% if (typeof shared === 'undefined' || !shared) { %>
+<script>
+  document.getElementById('share-btn')?.addEventListener('click', async () => {
+    const res = await fetch('/api/runs/<%= run.id %>/share', { method: 'POST' });
+    const data = await res.json();
+    const el = document.getElementById('share-result');
+    if (data.shareUrl) {
+      el.innerHTML = 'Share: <a href="' + data.shareUrl + '">' + data.shareUrl + '</a>';
+      try {
+        await navigator.clipboard.writeText(data.shareUrl);
+        document.getElementById('share-btn').textContent = 'Copied';
+      } catch (_) {}
+    } else {
+      el.textContent = data.error || 'Failed';
+    }
+  });
+</script>
+<% } %>
+<%- include('partials/footer') %>

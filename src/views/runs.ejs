@@ -1,0 +1,49 @@
+<%- include('partials/header') %>
+<section class="hero">
+  <h1>Runs</h1>
+  <p>Trigger load/comparison jobs via API. Cron and deploy hooks call the same endpoints.</p>
+</section>
+
+<section class="panel">
+  <h2>Mounted configs</h2>
+  <% if (!configs.length) { %>
+    <p class="muted">No YAML/JSON files in CONFIG_DIR yet.</p>
+  <% } else { %>
+    <ul class="chips">
+      <% configs.forEach(function(c) { %>
+        <li><code><%= c %></code> · <a href="/api/runs/trigger/<%= encodeURIComponent(c) %>">trigger</a></li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+
+<section class="panel">
+  <h2>Recent runs</h2>
+  <% if (!runs.length) { %>
+    <p class="muted">No runs yet.</p>
+  <% } else { %>
+    <table>
+      <thead>
+        <tr>
+          <th>Created</th>
+          <th>Status</th>
+          <th>Config</th>
+          <th>Trigger</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% runs.forEach(function(r) { %>
+          <tr>
+            <td><%= r.createdAt %></td>
+            <td><span class="status status-<%= r.status %>"><%= r.status %></span></td>
+            <td><%= r.configName %></td>
+            <td><%= r.trigger %></td>
+            <td><a href="/runs/<%= r.id %>">View</a></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</section>
+<%- include('partials/footer') %>

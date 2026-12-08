@@ -1,13 +1,30 @@
 # Deployment Guide for Synapse
 
-This guide covers how to deploy and publish the Synapse load testing tool to NPM.
+This guide covers publishing the Synapse CLI to NPM and running the HTTP service in containers.
 
 ## Prerequisites
 
 1. **NPM Account** - Create account at [npmjs.com](https://www.npmjs.com)
-2. **Node.js** (v16 or higher)
+2. **Node.js** (v26 or higher for current package / service)
 3. **Git** repository set up
-4. **K6** installed for testing
+4. **K6** installed for testing (CLI) — bundled in the service Docker image
+
+## HTTP service (Docker)
+
+Preferred way to run Synapse on each deployment or behind external cron:
+
+```bash
+docker compose up --build -d
+```
+
+- Mount configs: `./configs` → `/configs`
+- Persist reports: named volume → `/data`
+- Health: `GET /api/health`
+- Trigger after deploy: `GET /api/runs/trigger/<config>.yml?compare=true`
+
+Full API and env vars: [Service (HTTP / Docker)](service.md).
+
+No auth is built in — deploy on an internal network only.
 
 ## Pre-deployment Checklist
 

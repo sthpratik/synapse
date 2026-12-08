@@ -152,3 +152,22 @@ interface ExecutionError {
   stderr?: string;
 }
 ```
+
+## HTTP Service API
+
+Programmatic surface for the container/service. Triggers return `202` and run asynchronously. See [service.md](service.md) for examples and environment variables.
+
+| Method | Path | Notes |
+|--------|------|-------|
+| `GET` | `/api/health` | Liveness + queue depth |
+| `GET` | `/api/configs` | Mounted config filenames |
+| `GET` | `/api/runs` | List runs |
+| `GET` | `/api/runs/:id` | Run metadata |
+| `GET` | `/api/runs/:id/report` | Summary + artifacts |
+| `GET` | `/api/runs/:id/files?path=` | Download artifact |
+| `POST` | `/api/runs/:id/share` | Create share URL |
+| `GET` | `/api/runs/trigger/:configName` | Start run from mount |
+| `GET` | `/api/runs/trigger` | `?config=` or `?configUrl=` |
+| `POST` | `/api/runs` | Upload / YAML / configName / configUrl |
+
+UI routes: `GET /`, `GET /runs/:id`, `GET /share/:token`.

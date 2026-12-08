@@ -1,6 +1,6 @@
 # Synapse Documentation
 
-Welcome to Synapse - A powerful command-line tool for dynamic load testing with K6.
+Welcome to Synapse — CLI and HTTP service for dynamic load testing with K6, plus image/text/screenshot comparison.
 
 ## What is Synapse?
 
@@ -14,13 +14,16 @@ Synapse generates K6 load testing scripts from simple YAML configurations, suppo
 - ✅ **Visual-text comparison** for comprehensive validation
 - ✅ **Debug mode** with screenshot saving
 - ✅ Automatic K6 installation
+- ✅ **HTTP service** — API triggers, report history, share links, Docker
 
 ## Quick Start
 
 ### Installation
 
+Requires **Node.js 26+**.
+
 ```bash
-npm install -g synapse
+npm install -g synapse-surge
 ```
 
 ### Simple Test
@@ -38,6 +41,15 @@ synapse init --name "My Test" --url "https://api.example.com"
 # Run
 synapse run
 ```
+
+### As a service
+
+```bash
+CONFIG_DIR=./configs DATA_DIR=./data npm run server
+# or: docker compose up --build
+```
+
+See [Service (HTTP / Docker)](service.md).
 
 ## Key Features
 
@@ -200,16 +212,16 @@ synapse run --config test.yml --compare-only --save-screenshots
 
 ## Requirements
 
-- Node.js 16+
-- K6 (auto-installed)
-- Puppeteer (for screenshots)
+- Node.js 26+
+- K6 (auto-installed; bundled in Docker service image)
+- Puppeteer / Chromium (for screenshots)
 
 ## Installation
 
 ### Global
 
 ```bash
-npm install -g synapse
+npm install -g synapse-surge
 ```
 
 ### Local

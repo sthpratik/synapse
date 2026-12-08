@@ -21,6 +21,14 @@ npm-debug.log*
 test-project/
 output/
 
+# Service runtime
+data/
+
+# Archify visual-check sidecars (keep delivered HTML)
+docs/diagrams/*.visual-check.*
+docs/diagrams/*.visual-check.json
+docs/diagrams/*.visual-check.html
+
 # Validation test outputs
 validation/output/
 validation/*.log

@@ -1,0 +1,333 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Synapse HTTP Service",
+    "quality_profile": "showcase",
+    "output": "synapse-service-architecture.html",
+    "views": [
+      {
+        "id": "trigger-path",
+        "label": "API trigger path",
+        "focus": [
+          "cron",
+          "browser",
+          "express",
+          "resolver",
+          "queue",
+          "runner"
+        ],
+        "note": "External cron/deploy or the browser hits Express; config is resolved and a run is enqueued."
+      },
+      {
+        "id": "execution",
+        "label": "Job execution",
+        "focus": [
+          "queue",
+          "runner",
+          "engines",
+          "targets",
+          "store"
+        ],
+        "note": "JobQueue runs SynapseRunner with K6 and Chromium, then persists artifacts through RunStore."
+      },
+      {
+        "id": "reports",
+        "label": "Reports and share",
+        "focus": [
+          "browser",
+          "express",
+          "store",
+          "data"
+        ],
+        "note": "Operators browse runs in the UI; share tokens read the same filesystem registry."
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "cron",
+      "type": "external",
+      "label": "Cron / Deploy",
+      "sublabel": "External HTTP caller",
+      "pos": [
+        40,
+        120
+      ],
+      "size": [
+        140,
+        64
+      ],
+      "tag": "curl GET/POST"
+    },
+    {
+      "id": "browser",
+      "type": "frontend",
+      "label": "Browser",
+      "sublabel": "Operators",
+      "pos": [
+        40,
+        280
+      ],
+      "size": [
+        140,
+        64
+      ]
+    },
+    {
+      "id": "express",
+      "type": "backend",
+      "label": "Express Service",
+      "sublabel": "API + EJS UI :3000",
+      "pos": [
+        260,
+        200
+      ],
+      "size": [
+        150,
+        68
+      ]
+    },
+    {
+      "id": "resolver",
+      "type": "backend",
+      "label": "ConfigResolver",
+      "sublabel": "mount / upload / URL",
+      "pos": [
+        480,
+        100
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "configs",
+      "type": "cloud",
+      "label": "/configs",
+      "sublabel": "CONFIG_DIR mount",
+      "pos": [
+        720,
+        100
+      ],
+      "size": [
+        140,
+        60
+      ]
+    },
+    {
+      "id": "queue",
+      "type": "messagebus",
+      "label": "JobQueue",
+      "sublabel": "MAX_CONCURRENT_RUNS",
+      "pos": [
+        480,
+        220
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "runner",
+      "type": "backend",
+      "label": "SynapseRunner",
+      "sublabel": "K6 + comparison",
+      "pos": [
+        700,
+        220
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "engines",
+      "type": "external",
+      "label": "K6 + Chromium",
+      "sublabel": "Puppeteer screenshots",
+      "pos": [
+        920,
+        220
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "targets",
+      "type": "external",
+      "label": "Target APIs",
+      "sublabel": "baseUrl / baseUrl2",
+      "pos": [
+        1140,
+        220
+      ],
+      "size": [
+        140,
+        64
+      ]
+    },
+    {
+      "id": "store",
+      "type": "database",
+      "label": "RunStore",
+      "sublabel": "index + meta.json",
+      "pos": [
+        480,
+        360
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "data",
+      "type": "database",
+      "label": "/data",
+      "sublabel": "DATA_DIR volume",
+      "pos": [
+        700,
+        360
+      ],
+      "size": [
+        140,
+        60
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Container · Node 26",
+      "wraps": [
+        "express",
+        "resolver",
+        "queue",
+        "runner",
+        "store"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "cron-to-express",
+      "from": "cron",
+      "to": "express",
+      "label": "GET/POST /api/runs",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left",
+      "labelDy": 18
+    },
+    {
+      "id": "browser-to-express",
+      "from": "browser",
+      "to": "express",
+      "label": "UI + share",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "express-to-resolver",
+      "from": "express",
+      "to": "resolver",
+      "label": "resolve config",
+      "fromSide": "top",
+      "toSide": "left"
+    },
+    {
+      "id": "resolver-to-configs",
+      "from": "resolver",
+      "to": "configs",
+      "label": "read YAML",
+      "fromSide": "right",
+      "toSide": "left",
+      "labelDy": -34
+    },
+    {
+      "id": "express-to-queue",
+      "from": "express",
+      "to": "queue",
+      "label": "enqueue runId",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "queue-to-runner",
+      "from": "queue",
+      "to": "runner",
+      "label": "run()",
+      "variant": "emphasis"
+    },
+    {
+      "id": "runner-to-engines",
+      "from": "runner",
+      "to": "engines",
+      "label": "spawn"
+    },
+    {
+      "id": "engines-to-targets",
+      "from": "engines",
+      "to": "targets",
+      "label": "HTTP / screenshots",
+      "labelDy": 56
+    },
+    {
+      "id": "queue-to-store",
+      "from": "queue",
+      "to": "store",
+      "label": "status + summary",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDy": 24
+    },
+    {
+      "id": "express-to-store",
+      "from": "express",
+      "to": "store",
+      "label": "list / share",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "left"
+    },
+    {
+      "id": "store-to-data",
+      "from": "store",
+      "to": "data",
+      "label": "runs/{id}/"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Triggers",
+      "items": [
+        "Cron and deploy hooks call the same HTTP API",
+        "Browser uses the EJS UI for browse and share"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Execution",
+      "items": [
+        "ConfigResolver loads mount, upload, body, or remote URL",
+        "JobQueue caps concurrency; SynapseRunner drives K6 and Chromium"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Persistence",
+      "items": [
+        "RunStore keeps index.json and per-run meta + artifacts under DATA_DIR",
+        "Retention purges runs older than REPORT_TTL_DAYS"
+      ]
+    }
+  ]
+}

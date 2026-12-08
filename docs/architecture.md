@@ -1,8 +1,15 @@
 # Architecture
 
+## Service overview diagram
+
+Explorable Archify diagram of the HTTP service (triggers → queue → runner → reports):
+
+- [Architecture Diagram](architecture-diagram.md) (embedded in Docsify)
+- [Full-screen interactive HTML](diagrams/synapse-service-architecture.html)
+
 ## Overview
 
-Synapse follows a modular architecture that separates concerns between configuration validation, parameter generation, and K6 script execution.
+Synapse follows a modular architecture that separates concerns between configuration validation, parameter generation, and K6 script execution. The same runner powers the CLI and the HTTP service.
 
 ```mermaid
 graph TD
@@ -37,6 +44,14 @@ graph TD
 - Supports init, run, validate, and generate commands
 - Provides dry-run and output options
 
+### HTTP Service
+- Express + TypeScript entrypoint (`src/server.ts`)
+- **ConfigResolver** — mount name, upload, body, or remote URL
+- **RunStore** — filesystem registry under `DATA_DIR`
+- **JobQueue** — concurrency-capped async execution of `SynapseRunner`
+- **UI** — EJS pages for run list, detail, and share links
+- See [Service (HTTP / Docker)](service.md)
+
 ## Execution Modes
 
 ### Construct Mode
@@ -60,3 +75,12 @@ Uses pre-built URLs from CSV files:
 4. **Script Creation**: K6 JavaScript generation
 5. **Execution**: K6 test execution
 6. **Output**: Test results and metrics
+
+### Service data flow
+
+1. **Trigger**: HTTP GET/POST resolves a config
+2. **Persist**: Run metadata + config snapshot under `DATA_DIR/runs/{id}`
+3. **Queue**: Job starts when under `MAX_CONCURRENT_RUNS`
+4. **Execute**: `SynapseRunner.run()` → `output/` artifacts
+5. **Summarize**: Report summary written to `meta.json`
+6. **Consume**: UI, JSON API, artifact download, share token

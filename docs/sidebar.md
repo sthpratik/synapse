@@ -4,6 +4,11 @@
 - [CLI Examples](cli-examples.md)
 - [CLI Reference](cli-reference.md)
 
+**Service**
+- [HTTP / Docker Service](service.md)
+- [How a run works](run-flow.md)
+- [Architecture Diagram](architecture-diagram.md)
+
 **Configuration**
 - [Config Schema](config-schema.md)
 - [Parameter Types](parameter-types.md)

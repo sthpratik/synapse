@@ -1,0 +1,199 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Synapse Run Flow",
+    "quality_profile": "showcase",
+    "animation": "trace",
+    "output": "synapse-run-flow.html",
+    "views": [
+      {
+        "id": "happy-path",
+        "label": "Happy path",
+        "focus": ["caller", "api", "resolve", "create", "enqueue", "runner", "engines", "targets", "summary", "store", "ui"],
+        "note": "One successful run from HTTP trigger to browsable report."
+      },
+      {
+        "id": "prepare",
+        "label": "Config + queue",
+        "focus": ["caller", "api", "resolve", "create", "enqueue"],
+        "note": "Resolve config, snapshot run, return 202, enqueue job."
+      },
+      {
+        "id": "execute-report",
+        "label": "Execute + report",
+        "focus": ["enqueue", "runner", "engines", "targets", "summary", "store", "ui"],
+        "note": "Runner drives K6/Chromium; RunStore feeds UI and share links."
+      }
+    ]
+  },
+  "lanes": [
+    { "id": "client", "label": "Client" },
+    { "id": "app", "label": "Synapse Service" },
+    { "id": "engines", "label": "Engines & Targets" },
+    { "id": "persist", "label": "Persistence" }
+  ],
+  "phases": [
+    { "id": "trigger", "label": "Trigger", "fromCol": 0, "toCol": 1 },
+    { "id": "prepare", "label": "Prepare", "fromCol": 2, "toCol": 3, "variant": "emphasis" },
+    { "id": "execute", "label": "Execute + report", "fromCol": 4, "toCol": 5, "variant": "dashed" }
+  ],
+  "groups": [
+    { "id": "intake", "label": "API intake", "lane": "app", "fromCol": 1, "toCol": 2, "variant": "emphasis" },
+    { "id": "async_job", "label": "Async job", "lane": "app", "fromCol": 3, "toCol": 5, "variant": "dashed" },
+    { "id": "external_work", "label": "External work", "lane": "engines", "fromCol": 4, "toCol": 5, "variant": "dashed" }
+  ],
+  "mainPath": [
+    "caller",
+    "api",
+    "resolve",
+    "create",
+    "enqueue",
+    "runner",
+    "engines",
+    "targets",
+    "summary",
+    "store",
+    "ui"
+  ],
+  "nodes": [
+    {
+      "id": "caller",
+      "lane": "client",
+      "col": 0,
+      "type": "external",
+      "label": "Caller",
+      "sublabel": "cron / deploy / curl",
+      "width": 140
+    },
+    {
+      "id": "api",
+      "lane": "app",
+      "col": 1,
+      "type": "backend",
+      "label": "Express API",
+      "sublabel": "POST/GET /api/runs",
+      "tag": "202 Accepted",
+      "width": 140
+    },
+    {
+      "id": "resolve",
+      "lane": "app",
+      "col": 2,
+      "type": "backend",
+      "label": "ConfigResolver",
+      "sublabel": "mount / upload / URL",
+      "width": 140
+    },
+    {
+      "id": "create",
+      "lane": "persist",
+      "col": 2,
+      "type": "database",
+      "label": "Create run",
+      "sublabel": "status: queued",
+      "width": 132
+    },
+    {
+      "id": "enqueue",
+      "lane": "app",
+      "col": 3,
+      "type": "messagebus",
+      "label": "JobQueue",
+      "sublabel": "MAX_CONCURRENT_RUNS",
+      "width": 140
+    },
+    {
+      "id": "runner",
+      "lane": "app",
+      "col": 4,
+      "type": "backend",
+      "label": "SynapseRunner",
+      "sublabel": "run(config, options)",
+      "width": 140
+    },
+    {
+      "id": "engines",
+      "lane": "engines",
+      "col": 4,
+      "type": "external",
+      "label": "K6 + Chromium",
+      "sublabel": "load / screenshots",
+      "width": 140
+    },
+    {
+      "id": "targets",
+      "lane": "engines",
+      "col": 5,
+      "type": "external",
+      "label": "Target APIs",
+      "sublabel": "baseUrl / baseUrl2",
+      "width": 140
+    },
+    {
+      "id": "summary",
+      "lane": "app",
+      "col": 5,
+      "type": "backend",
+      "label": "Summarize",
+      "sublabel": "artifacts + stats",
+      "width": 132
+    },
+    {
+      "id": "store",
+      "lane": "persist",
+      "col": 5,
+      "type": "database",
+      "label": "RunStore",
+      "sublabel": "/data/runs/{id}",
+      "width": 140
+    },
+    {
+      "id": "ui",
+      "lane": "client",
+      "col": 5,
+      "type": "frontend",
+      "label": "UI / Share",
+      "sublabel": "/runs/:id · /share/:token",
+      "width": 150
+    }
+  ],
+  "edges": [
+    { "id": "e-caller-api", "from": "caller", "to": "api", "label": "trigger", "variant": "emphasis" },
+    { "id": "e-api-resolve", "from": "api", "to": "resolve", "label": "resolve config", "variant": "emphasis" },
+    { "id": "e-resolve-create", "from": "resolve", "to": "create", "label": "snapshot config" },
+    { "id": "e-create-enqueue", "from": "create", "to": "enqueue", "label": "enqueue runId", "variant": "emphasis" },
+    { "id": "e-enqueue-runner", "from": "enqueue", "to": "runner", "label": "running", "variant": "emphasis" },
+    { "id": "e-runner-engines", "from": "runner", "to": "engines", "label": "spawn" },
+    { "id": "e-engines-targets", "from": "engines", "to": "targets", "label": "HTTP / capture" },
+    { "id": "e-targets-summary", "from": "targets", "to": "summary", "label": "results", "variant": "emphasis", "role": "return" },
+    { "id": "e-summary-store", "from": "summary", "to": "store", "label": "succeeded | failed" },
+    { "id": "e-store-ui", "from": "store", "to": "ui", "label": "browse / share", "variant": "emphasis", "role": "return" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "1 · Trigger",
+      "items": [
+        "Caller hits /api/runs or /trigger/:config",
+        "API returns 202 { id, queued } immediately"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "2 · Prepare + execute",
+      "items": [
+        "ConfigResolver → snapshot → JobQueue",
+        "SynapseRunner drives K6 + Chromium"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "3 · Report",
+      "items": [
+        "Artifacts under /data/runs/{id}",
+        "UI and /share/:token read RunStore"
+      ]
+    }
+  ]
+}

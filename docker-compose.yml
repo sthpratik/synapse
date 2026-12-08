@@ -1,0 +1,19 @@
+services:
+  synapse:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      DATA_DIR: /data
+      CONFIG_DIR: /configs
+      MAX_CONCURRENT_RUNS: 1
+      REPORT_TTL_DAYS: 30
+      PUPPETEER_EXECUTABLE_PATH: /usr/bin/chromium
+    volumes:
+      - ./configs:/configs
+      - synapse-data:/data
+    restart: unless-stopped
+
+volumes:
+  synapse-data:

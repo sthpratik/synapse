@@ -4,7 +4,7 @@ This guide covers how to test the Synapse load testing tool comprehensively.
 
 ## Prerequisites
 
-1. **Node.js** (v16 or higher)
+1. **Node.js** (v26 or higher)
 2. **K6** installed globally (for integration tests)
 3. **npm** or **yarn**
 

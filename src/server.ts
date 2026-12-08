@@ -1,0 +1,56 @@
+#!/usr/bin/env node
+import path from 'path';
+import fs from 'fs';
+import express from 'express';
+import { ConfigResolver } from './service/configResolver';
+import { JobQueue } from './service/jobQueue';
+import { purgeExpiredRuns, startRetentionLoop } from './service/retention';
+import { RunStore } from './service/runStore';
+import { createApiRouter } from './routes/api';
+import { createUiRouter } from './routes/ui';
+
+const PORT = Number(process.env.PORT || 3000);
+const DATA_DIR = path.resolve(process.env.DATA_DIR || './data');
+const CONFIG_DIR = path.resolve(process.env.CONFIG_DIR || './configs');
+const MAX_CONCURRENT_RUNS = Math.max(1, Number(process.env.MAX_CONCURRENT_RUNS || 1));
+const REPORT_TTL_DAYS = Number(process.env.REPORT_TTL_DAYS || 30);
+
+fs.mkdirSync(DATA_DIR, { recursive: true });
+fs.mkdirSync(CONFIG_DIR, { recursive: true });
+
+const store = new RunStore(DATA_DIR);
+const queue = new JobQueue(store, MAX_CONCURRENT_RUNS);
+const configs = new ConfigResolver(CONFIG_DIR);
+
+const removed = purgeExpiredRuns(store, REPORT_TTL_DAYS);
+if (removed > 0) {
+  console.log(`Purged ${removed} expired run(s)`);
+}
+startRetentionLoop(store, REPORT_TTL_DAYS);
+
+const app = express();
+const viewsDir = path.join(__dirname, 'views');
+
+app.set('view engine', 'ejs');
+app.set('views', viewsDir);
+app.use(express.json({ limit: '2mb' }));
+app.use(express.text({ type: ['text/yaml', 'application/x-yaml', 'text/plain'], limit: '2mb' }));
+app.use(express.urlencoded({ extended: true }));
+app.use('/static', express.static(path.join(__dirname, 'public')));
+
+app.use('/api', createApiRouter(store, queue, configs));
+app.use(createUiRouter(store, configs));
+
+app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  console.error(err);
+  if (res.headersSent) return;
+  res.status(500).json({ error: err.message || 'Internal error' });
+});
+
+app.listen(PORT, () => {
+  console.log(`Synapse service listening on :${PORT}`);
+  console.log(`  DATA_DIR=${DATA_DIR}`);
+  console.log(`  CONFIG_DIR=${CONFIG_DIR}`);
+  console.log(`  MAX_CONCURRENT_RUNS=${MAX_CONCURRENT_RUNS}`);
+  console.log(`  REPORT_TTL_DAYS=${REPORT_TTL_DAYS}`);
+});

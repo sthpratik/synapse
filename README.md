@@ -15,8 +15,9 @@ Synapse is a powerful command-line tool that generates K6 load testing scripts f
 - **Performance Metrics** - Comprehensive load testing results
 - **CLI Interface** - Easy-to-use command-line interface
 - **MCP Integration** - Natural language load testing through LLM conversations
-- **🆕 Image/Text Comparison** - Compare responses between different versions/environments
-- **🆕 Standalone Comparison** - Direct CSV-based image/text comparison tool
+- **Image/Text Comparison** - Compare responses between different versions/environments
+- **Standalone Comparison** - Direct CSV-based image/text comparison tool
+- **HTTP Service** - API triggers, report history/UI, Docker; external cron/deploy hooks
 
 ## 📦 Installation
 
@@ -27,15 +28,36 @@ Synapse is a powerful command-line tool that generates K6 load testing scripts f
 ### Global Installation (Recommended)
 
 ```bash
-npm install -g synapse
+npm install -g synapse-surge
 ```
 
 ### Local Installation
 
 ```bash
-npm install synapse
+npm install synapse-surge
 npx synapse --help
+# or: npx synapse-surge --help
 ```
+
+## 🐳 HTTP Service (container / API)
+
+Run Synapse as an internal service with report history and a simple UI. Cron and deploy hooks stay outside the app and call the API.
+
+```bash
+npm run build
+CONFIG_DIR=./configs DATA_DIR=./data npm run server
+# or
+docker compose up --build
+```
+
+- UI: `http://localhost:3000`
+- Trigger mounted config: `GET /api/runs/trigger/default.yml?compare=true`
+- Upload config: `POST /api/runs` with multipart `config` file
+- Docs: [docs/service.md](docs/service.md)
+- Run flow: [docs/run-flow.md](docs/run-flow.md)
+- Architecture diagram: [docs/architecture-diagram.md](docs/architecture-diagram.md)
+
+Requires **Node.js 26+**.
 
 ## 🏃 Quick Start
 

@@ -1,6 +1,10 @@
 export { SynapseRunner } from './runner';
+export type { RunOptions, RunResult, SimpleTestOptions } from './runner';
 export { ParameterGenerator } from './generators/parameterGenerator';
 export { UrlConstructor } from './generators/urlConstructor';
 export { K6Generator } from './generators/k6Generator';
 export { ConfigValidator } from './validators/configValidator';
 export * from './types/config';
+export { RunStore } from './service/runStore';
+export { ConfigResolver } from './service/configResolver';
+export { createRunSummary } from './service/reportSummary';

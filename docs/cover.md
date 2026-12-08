@@ -1,6 +1,6 @@
 ![logo](https://docsify.js.org/_media/icon.svg)
 
-# Synapse <small>1.1.4</small>
+# Synapse <small>1.2.0</small>
 
 > 🚀 **Dynamic Load Testing + Version Comparison** - The Ultimate API Testing Powerhouse
 
@@ -13,6 +13,10 @@
 - ⚡ **Full K6 Integration** - Automatic script generation and execution
 - 🔄 **Batch Mode Support** - CSV-based testing scenarios
 - 🛠️ **Easy CLI Interface** - Simple commands, powerful results
+- 🐳 **HTTP Service** - API triggers, report UI, Docker, shareable runs
 
 [GitHub](https://github.com/sthpratik/synapse)
 [Get Started](getting-started.md)
+[Service](service.md)
+[How a run works](run-flow.md)
+[Architecture Diagram](architecture-diagram.md)

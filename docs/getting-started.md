@@ -6,24 +6,33 @@ Complete guide to get started with Synapse in 5 minutes.
 
 ### Prerequisites
 
-- Node.js 16+ ([Download](https://nodejs.org/))
-- K6 will be auto-installed on first run
+- Node.js **26+** for the current package and HTTP service ([Download](https://nodejs.org/))
+- K6 will be auto-installed on first CLI run (bundled in the Docker service image)
 
 ### Install Synapse
 
 ```bash
-npm install -g synapse
+npm install -g synapse-surge
 ```
 
 ### Verify Installation
 
 ```bash
 synapse --version
-# Output: 1.0.0
-
 synapse --help
-# Shows available commands
 ```
+
+### HTTP service (optional)
+
+Run comparisons/load tests via API with a report UI — useful on each deploy or from external cron:
+
+```bash
+npm run build
+CONFIG_DIR=./configs DATA_DIR=./data npm run server
+# open http://localhost:3000
+```
+
+Details: [Service (HTTP / Docker)](service.md).
 
 ---
 

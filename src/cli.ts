@@ -37,7 +37,7 @@ program
       }
 
       const runner = new SynapseRunner();
-      await runner.run(configPath, {
+      const result = await runner.run(configPath, {
         outputDir: options.output,
         dryRun: options.dryRun,
         keepScript: options.keepScript,
@@ -45,6 +45,10 @@ program
         comparisonOnly: options.compareOnly,
         saveScreenshots: options.saveScreenshots
       });
+      if (!result.success) {
+        console.error(chalk.red('❌ Error:'), result.error);
+        process.exit(1);
+      }
 
     } catch (error) {
       console.error(chalk.red('❌ Error:'), error instanceof Error ? error.message : error);

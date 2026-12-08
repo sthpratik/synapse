@@ -18,6 +18,14 @@ export interface RunOptions {
   saveScreenshots?: boolean;
 }
 
+export interface RunResult {
+  success: boolean;
+  outputDir: string;
+  configName: string;
+  artifacts: string[];
+  error?: string;
+}
+
 export interface SimpleTestOptions {
   url: string;
   concurrent: number;
@@ -34,54 +42,80 @@ export class SynapseRunner {
     this.validator = new ConfigValidator();
   }
 
-  async run(configPath: string, options: RunOptions): Promise<void> {
-    console.log(chalk.blue('📋 Loading configuration...'));
-    const config = await this.loadConfig(configPath);
-    
-    console.log(chalk.blue('✅ Validating configuration...'));
-    await this.validator.validate(config);
-    
-    const hasComparison = config.comparison?.enabled && options.enableComparison;
-    
-    if (options.comparisonOnly) {
-      if (!config.comparison?.enabled) {
-        console.error(chalk.red('❌ Comparison not enabled in config'));
-        process.exit(1);
+  async run(configPath: string, options: RunOptions): Promise<RunResult> {
+    const configName = path.basename(configPath);
+    try {
+      console.log(chalk.blue('📋 Loading configuration...'));
+      const config = await this.loadConfig(configPath);
+
+      console.log(chalk.blue('✅ Validating configuration...'));
+      await this.validator.validate(config);
+
+      const hasComparison = config.comparison?.enabled && options.enableComparison;
+
+      if (options.comparisonOnly) {
+        if (!config.comparison?.enabled) {
+          throw new Error('Comparison not enabled in config');
+        }
+        console.log(chalk.blue('🔍 Running comparison only...'));
+        await this.runComparisonOnly(config, options.outputDir, options.saveScreenshots);
+        return {
+          success: true,
+          outputDir: options.outputDir,
+          configName,
+          artifacts: listArtifacts(options.outputDir)
+        };
       }
-      console.log(chalk.blue('🔍 Running comparison only...'));
-      await this.runComparisonOnly(config, options.outputDir, options.saveScreenshots);
-      return;
-    }
-    
-    console.log(chalk.blue('🔧 Generating K6 script...'));
-    const scriptPath = await this.generateK6Script(config, options.outputDir);
-    
-    if (options.dryRun) {
-      console.log(chalk.yellow('🏃 Dry run mode - K6 script generated but not executed'));
-      console.log(chalk.blue(`📄 Script location: ${scriptPath}`));
+
+      console.log(chalk.blue('🔧 Generating K6 script...'));
+      const scriptPath = await this.generateK6Script(config, options.outputDir);
+
+      if (options.dryRun) {
+        console.log(chalk.yellow('🏃 Dry run mode - K6 script generated but not executed'));
+        console.log(chalk.blue(`📄 Script location: ${scriptPath}`));
+        if (hasComparison) {
+          console.log(chalk.yellow('💡 Comparison would run after load test'));
+        }
+        return {
+          success: true,
+          outputDir: options.outputDir,
+          configName,
+          artifacts: listArtifacts(options.outputDir)
+        };
+      }
+
+      console.log(chalk.blue('🚀 Running K6 load test...'));
+      await this.runK6Test(scriptPath, options.outputDir);
+
       if (hasComparison) {
-        console.log(chalk.yellow('💡 Comparison would run after load test'));
+        console.log(chalk.blue('🔍 Processing comparison results...'));
+        await this.processComparison(config, options.outputDir, options.saveScreenshots);
       }
-      return;
+
+      if (!options.keepScript) {
+        fs.unlinkSync(scriptPath);
+        console.log(chalk.gray('🗑️  Cleaned up generated script'));
+      } else {
+        console.log(chalk.blue(`📄 K6 script saved: ${scriptPath}`));
+      }
+
+      console.log(chalk.green('✅ Load test completed!'));
+      return {
+        success: true,
+        outputDir: options.outputDir,
+        configName,
+        artifacts: listArtifacts(options.outputDir)
+      };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return {
+        success: false,
+        outputDir: options.outputDir,
+        configName,
+        artifacts: listArtifacts(options.outputDir),
+        error: message
+      };
     }
-    
-    console.log(chalk.blue('🚀 Running K6 load test...'));
-    await this.runK6Test(scriptPath, options.outputDir);
-    
-    // Handle comparison post-processing if enabled
-    if (hasComparison) {
-      console.log(chalk.blue('🔍 Processing comparison results...'));
-      await this.processComparison(config, options.outputDir, options.saveScreenshots);
-    }
-    
-    if (!options.keepScript) {
-      fs.unlinkSync(scriptPath);
-      console.log(chalk.gray('🗑️  Cleaned up generated script'));
-    } else {
-      console.log(chalk.blue(`📄 K6 script saved: ${scriptPath}`));
-    }
-    
-    console.log(chalk.green('✅ Load test completed!'));
   }
 
   async generateScript(configPath: string, outputPath: string): Promise<void> {
@@ -386,4 +420,18 @@ export class SynapseRunner {
 
     return headers + rows;
   }
+}
+
+function listArtifacts(dir: string): string[] {
+  if (!fs.existsSync(dir)) return [];
+  const out: string[] = [];
+  const walk = (current: string, prefix = '') => {
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) walk(path.join(current, entry.name), rel);
+      else out.push(rel);
+    }
+  };
+  walk(dir);
+  return out.sort();
 }

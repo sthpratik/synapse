@@ -2,6 +2,19 @@
 
 All notable changes to Synapse will be documented in this file.
 
+## [1.2.0] - 2026-12-08
+
+### HTTP service
+- Express + TypeScript service with run queue, filesystem report registry, and EJS UI
+- Trigger via mounted config name, file upload, YAML body, or remote config URL
+- Shareable report links; retention via `REPORT_TTL_DAYS`
+- Docker / Compose image (Node 26, K6, Chromium)
+- Docs: [docs/service.md](docs/service.md), [run flow](docs/run-flow.md), [architecture diagram](docs/architecture-diagram.md)
+
+### Platform
+- Engine requirement raised to **Node.js 26+**
+- TypeScript 7; sharp 0.35.x for Node 26 compatibility
+
 ## [1.1.0] - 2025-11-26
 
 ### 🎉 New Features
