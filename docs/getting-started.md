@@ -11,8 +11,20 @@ Complete guide to get started with Synapse in 5 minutes.
 
 ### Install Synapse
 
+Package name: `synapse-surge`. CLI: `synapse` or `synapse-surge`.
+
+**Global**
+
 ```bash
 npm install -g synapse-surge
+```
+
+**Local**
+
+```bash
+npm install synapse-surge
+npx synapse --help
+# or: npx synapse-surge --help
 ```
 
 ### Verify Installation
@@ -20,6 +32,7 @@ npm install -g synapse-surge
 ```bash
 synapse --version
 synapse --help
+# or: synapse-surge --version
 ```
 
 ### HTTP service (optional)

@@ -27,8 +27,12 @@ Synapse is a powerful command-line tool that generates K6 load testing scripts f
 
 ### Global Installation (Recommended)
 
+Package name: `synapse-surge`. CLI binaries: `synapse` and `synapse-surge`.
+
 ```bash
 npm install -g synapse-surge
+synapse --help
+# or: synapse-surge --help
 ```
 
 ### Local Installation

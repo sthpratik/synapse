@@ -8,7 +8,7 @@ Synapse automatically attempts to install K6 when it's not found on your system.
 When you install Synapse via npm, it checks if K6 is installed:
 
 ```bash
-npm install -g synapse
+npm install -g synapse-surge
 # ✅ K6 is already installed
 # OR
 # 📦 K6 not found. Installing K6...
@@ -157,7 +157,7 @@ setx PATH "%PATH%;C:\Program Files\k6"
 If you prefer manual installation only, you can skip the post-install script:
 
 ```bash
-npm install synapse --ignore-scripts
+npm install synapse-surge --ignore-scripts
 ```
 
 Then install K6 manually before using Synapse.

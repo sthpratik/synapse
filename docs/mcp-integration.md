@@ -17,7 +17,7 @@ Model Context Protocol (MCP) is an open standard that enables LLMs to securely c
 
 ```bash
 # Synapse CLI (if not already installed)
-npm install -g synapse
+npm install -g synapse-surge
 
 # K6 load testing tool
 brew install k6  # macOS
@@ -205,7 +205,7 @@ AI: Great! Now let's:
 You: "Getting 'command not found' errors"
 
 AI: Let me help you install the prerequisites:
-1. Install Synapse: npm install -g synapse
+1. Install Synapse: npm install -g synapse-surge
 2. Install K6: brew install k6
 3. Verify: synapse --help
 ```

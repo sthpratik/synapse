@@ -1,22 +1,10 @@
-![logo](https://docsify.js.org/_media/icon.svg)
+# synapse <small>1.2.0</small>
 
-# Synapse <small>1.2.0</small>
+> YAML in. K6 out. Compare image, text, HTML, or screenshots.
 
-> 🚀 **Dynamic Load Testing + Version Comparison** - The Ultimate API Testing Powerhouse
+- npm i -g synapse-surge && synapse --help
+- compare -t image|text|screenshot|visual-text
+- npm run server  # report UI on :3000
 
-- ⚡ **Dual-Power Testing** - Load testing + intelligent version comparison
-- 🖼️ **Image Comparison** - Pixel-perfect analysis with similarity scoring
-- 📝 **Text Comparison** - Exact content matching for API responses
-- 🎨 **Universal Format Support** - PNG, JPEG, WebP, GIF, and more
-- 🚀 **Dynamic URL Construction** - Configurable parameters with auto-encoding
-- 📊 **Multiple Parameter Types** - Integer, string, array, CSV, static, URL
-- ⚡ **Full K6 Integration** - Automatic script generation and execution
-- 🔄 **Batch Mode Support** - CSV-based testing scenarios
-- 🛠️ **Easy CLI Interface** - Simple commands, powerful results
-- 🐳 **HTTP Service** - API triggers, report UI, Docker, shareable runs
-
+[Get started](getting-started.md)
 [GitHub](https://github.com/sthpratik/synapse)
-[Get Started](getting-started.md)
-[Service](service.md)
-[How a run works](run-flow.md)
-[Architecture Diagram](architecture-diagram.md)

@@ -1,0 +1,439 @@
+/* Hallmark · shape: Long Document · genre: atmospheric · theme: Terminal (by request: console or terminal) · job: try · draw: manual
+ * hero: Settled · nav: dense balanced bar · footer: colophon · imagery: none · signature: install line as session well · axes: dark/mono/chromatic-green
+ * posture: committed · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P_docsify H_cover E_ok S_ok R_ok V_ok · weakest: Docsify vue.css, overridden for phosphor sheet */
+/* waiver: accent fill on cover primary — Terminal controls: phosphor block for the one install action */
+@import url("./tokens.css");
+@import url("./base.css");
+
+html, body {
+  background: var(--color-paper) !important;
+  color: var(--color-ink) !important;
+  font-family: var(--font-body) !important;
+  font-stretch: var(--stretch-body);
+  font-variant-numeric: tabular-nums;
+  color-scheme: dark;
+}
+
+:root {
+  --theme-color: var(--color-accent);
+}
+
+body:not(.ready) {
+  overflow: auto;
+}
+
+/* Cover — session well */
+section.cover {
+  background: var(--color-paper) !important;
+  color: var(--color-ink) !important;
+  background-image: none !important;
+}
+
+section.cover::before,
+section.cover::after,
+section.cover .mask {
+  display: none !important;
+  opacity: 0 !important;
+}
+
+section.cover,
+section.cover .cover-main {
+  text-align: left !important;
+}
+
+section.cover .cover-main {
+  max-width: 44rem;
+  margin-inline: auto;
+  margin-left: max(var(--gutter), calc((100% - 44rem) / 2)) !important;
+  padding-inline: var(--space-lg);
+  display: flex !important;
+  flex-direction: column;
+  align-items: flex-start !important;
+  justify-content: center;
+  gap: var(--space-md);
+}
+
+section.cover .cover-main > p:first-child {
+  display: none;
+}
+
+section.cover h1 {
+  max-width: 18ch;
+  font-family: var(--font-display) !important;
+  font-weight: 500 !important;
+  font-stretch: var(--stretch-display);
+  font-size: clamp(2rem, 5vw, 3.5rem) !important;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.12;
+  color: var(--color-ink) !important;
+  margin: 0 !important;
+  text-transform: none !important;
+}
+
+section.cover h1 small {
+  display: inline-block;
+  margin-left: var(--space-sm);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  font-stretch: var(--stretch-body);
+  letter-spacing: 0;
+  color: var(--color-muted);
+  vertical-align: middle;
+}
+
+section.cover h1 small::before {
+  content: "# ";
+  color: var(--color-rule-2);
+}
+
+section.cover blockquote {
+  margin: 0 !important;
+  border: 0 !important;
+  padding: 0 !important;
+  max-width: 48ch;
+}
+
+section.cover blockquote p {
+  font-size: var(--text-md) !important;
+  line-height: 1.65;
+  color: var(--color-ink-2) !important;
+  margin: 0 !important;
+  font-weight: 400 !important;
+}
+
+section.cover blockquote p::before {
+  content: "> ";
+  color: var(--color-muted);
+}
+
+section.cover ul {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-md);
+  width: 100%;
+  max-width: 52ch;
+  background: var(--color-paper-2);
+  color: var(--color-ink-2);
+  border: var(--rule-hair) solid var(--color-rule);
+}
+
+section.cover ul li {
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+  padding: var(--space-2xs) 0;
+  border-bottom: 0;
+  font-weight: 400;
+  line-height: 1.55;
+}
+
+section.cover ul li::before {
+  content: "$ ";
+  color: var(--color-muted);
+}
+
+section.cover .cover-main > p:last-child {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin: var(--space-sm) 0 0 !important;
+}
+
+section.cover .cover-main > p:last-child a,
+section.cover .cover-main > p:last-child a:last-child {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 var(--space-lg) !important;
+  border: var(--rule-hair) solid var(--color-ink-2) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--color-ink) !important;
+  font: 500 var(--text-sm)/1 var(--font-body) !important;
+  font-stretch: var(--stretch-body);
+  text-decoration: none !important;
+  box-shadow: none !important;
+  transition: background-color var(--dur-micro) steps(1), color var(--dur-micro) steps(1);
+}
+
+section.cover .cover-main > p:last-child a:hover,
+section.cover .cover-main > p:last-child a:last-child:hover {
+  background: var(--color-paper-3) !important;
+  color: var(--color-ink) !important;
+}
+
+section.cover .cover-main > p:last-child a:active {
+  background: var(--color-accent-wash) !important;
+}
+
+section.cover .cover-main > p:last-child a:first-child {
+  background: var(--color-accent) !important;
+  border-color: var(--color-accent) !important;
+  color: var(--color-accent-ink) !important;
+}
+
+section.cover .cover-main > p:last-child a:first-child:hover,
+section.cover .cover-main > p:last-child a:first-child:active {
+  background: var(--color-ink) !important;
+  border-color: var(--color-ink) !important;
+  color: var(--color-accent-ink) !important;
+}
+
+section.cover .cover-main > p:last-child a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Sidebar */
+.sidebar {
+  background: var(--color-paper-2) !important;
+  border-right: var(--rule-hair) solid var(--color-rule) !important;
+  color: var(--color-ink) !important;
+}
+
+.sidebar .app-name,
+.sidebar .app-name-link {
+  font-family: var(--font-display) !important;
+  font-weight: 500 !important;
+  font-stretch: var(--stretch-display);
+  letter-spacing: var(--tracking-display);
+  color: var(--color-ink) !important;
+  font-size: var(--text-md) !important;
+  text-transform: none !important;
+}
+
+.sidebar .app-name-link::before {
+  content: "~/";
+  color: var(--color-muted);
+}
+
+.sidebar ul li a {
+  font-family: var(--font-body) !important;
+  font-size: var(--text-sm) !important;
+  font-weight: 400 !important;
+  font-stretch: var(--stretch-body);
+  color: var(--color-ink-2) !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  border-right: 0 !important;
+  text-decoration: none !important;
+}
+
+.sidebar ul li.active > a {
+  color: var(--color-accent) !important;
+  font-weight: 500 !important;
+  background: var(--color-accent-wash) !important;
+  border-right: 0 !important;
+}
+
+.sidebar ul li a:hover {
+  color: var(--color-ink) !important;
+  background: var(--color-paper-3) !important;
+}
+
+.sidebar-nav p strong,
+.sidebar-nav > ul > li > p,
+.sidebar-nav > ul > li > strong {
+  font-family: var(--font-body) !important;
+  font-weight: 400 !important;
+  font-size: var(--text-xs) !important;
+  color: var(--color-muted) !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+.sidebar-nav p strong::before,
+.sidebar-nav > ul > li > p::before {
+  content: "# ";
+  color: var(--color-rule-2);
+}
+
+.search {
+  margin: var(--space-sm) var(--space-md) !important;
+  border: var(--rule-hair) solid var(--color-rule) !important;
+  border-radius: 0;
+  background: var(--color-paper-3) !important;
+  box-shadow: none !important;
+}
+
+.search input {
+  font-family: var(--font-body) !important;
+  color: var(--color-ink) !important;
+  background: transparent !important;
+}
+
+.search .matching-post {
+  border-bottom: var(--rule-hair) solid var(--color-rule) !important;
+}
+
+/* Content */
+.content {
+  background: var(--color-paper) !important;
+}
+
+.markdown-section {
+  max-width: 48rem;
+  color: var(--color-ink-2) !important;
+  font-family: var(--font-body) !important;
+  font-size: 0.9375rem !important;
+  font-stretch: var(--stretch-body);
+  line-height: 1.65 !important;
+}
+
+.markdown-section h1,
+.markdown-section h2,
+.markdown-section h3,
+.markdown-section h4 {
+  font-family: var(--font-display) !important;
+  font-weight: 500 !important;
+  font-stretch: var(--stretch-display);
+  letter-spacing: var(--tracking-display);
+  color: var(--color-ink) !important;
+  border-bottom: 0 !important;
+  text-transform: none !important;
+}
+
+.markdown-section h1 {
+  font-size: var(--text-2xl) !important;
+  margin-top: 0 !important;
+}
+
+.markdown-section h2 {
+  font-size: var(--text-xl) !important;
+  margin-top: var(--space-2xl) !important;
+  padding-top: var(--space-md);
+  border-top: var(--rule-hair) solid var(--color-rule) !important;
+}
+
+.markdown-section h3 {
+  font-size: var(--text-lg) !important;
+}
+
+.markdown-section a {
+  color: var(--color-ink-2) !important;
+  font-weight: 400;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--color-rule-2);
+  text-underline-offset: 0.2em;
+}
+
+.markdown-section a:hover {
+  color: var(--color-accent) !important;
+  text-decoration-color: var(--color-accent);
+}
+
+.markdown-section a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.markdown-section code,
+.markdown-section pre {
+  font-family: var(--font-outlier) !important;
+}
+
+.markdown-section pre {
+  background: var(--color-paper-2) !important;
+  color: var(--color-ink) !important;
+  border: var(--rule-hair) solid var(--color-rule) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: var(--space-lg) !important;
+}
+
+.markdown-section code {
+  background: var(--color-accent-wash) !important;
+  color: var(--color-accent) !important;
+  border-radius: 0;
+  padding: 0.1em 0.35em;
+  font-size: 0.92em;
+  font-weight: 500;
+}
+
+.markdown-section pre > code {
+  background: transparent !important;
+  color: inherit !important;
+  padding: 0;
+  font-weight: 400;
+}
+
+.markdown-section table {
+  border-collapse: collapse;
+  width: 100%;
+  display: table;
+  margin: var(--space-lg) 0;
+  background: var(--color-paper) !important;
+  color: var(--color-ink-2) !important;
+}
+
+.markdown-section th,
+.markdown-section td {
+  border: var(--rule-hair) solid var(--color-rule) !important;
+  padding: var(--space-sm) var(--space-md);
+  font-size: var(--text-sm);
+  background: transparent !important;
+  color: var(--color-ink-2) !important;
+}
+
+.markdown-section th {
+  background: var(--color-paper-2) !important;
+  font-weight: 500;
+  color: var(--color-muted) !important;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  border-bottom: var(--rule-hair) solid var(--color-rule-2) !important;
+}
+
+/* Kill Docsify vue.css zebra (#f8f8f8) */
+.markdown-section tr,
+.markdown-section tr:nth-child(2n) {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+.markdown-section tr:nth-child(2n) td {
+  background: var(--color-paper-2) !important;
+  color: var(--color-ink-2) !important;
+}
+
+.markdown-section tr:hover td {
+  background: var(--color-accent-wash) !important;
+  color: var(--color-ink) !important;
+}
+
+.markdown-section blockquote {
+  border: var(--rule-hair) solid var(--color-rule) !important;
+  background: var(--color-paper-2);
+  color: var(--color-ink-2);
+  margin: var(--space-lg) 0 !important;
+  padding: var(--space-md) var(--space-lg) !important;
+  border-radius: 0;
+}
+
+.markdown-section > p:first-of-type a[href*="github.com"] {
+  font-size: var(--text-sm);
+  color: var(--color-muted) !important;
+}
+
+.sidebar-toggle span {
+  background-color: var(--color-ink) !important;
+}
+
+body.close .sidebar-toggle {
+  background-color: var(--color-paper-2) !important;
+}
+
+/* GitHub corner — keep phosphor, no glow */
+.github-corner > svg {
+  fill: var(--color-accent) !important;
+  color: var(--color-accent-ink) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  section.cover .cover-main > p:last-child a {
+    transition: none;
+  }
+}

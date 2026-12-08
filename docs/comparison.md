@@ -23,7 +23,7 @@ comparison:
 
 ### 2. Text Comparison
 
-Compare text/HTML content.
+Compare text, HTML, JSON, or other response bodies (not just images).
 
 ```yaml
 comparison:
@@ -34,10 +34,12 @@ comparison:
 
 **Use Cases:**
 - API response validation
-- HTML content comparison
+- HTML source comparison
 - JSON output verification
 
-### 3. Screenshot Comparison ⭐ NEW
+See `examples/04-text-comparison.yml`.
+
+### 3. Screenshot Comparison
 
 Browser-based screenshot comparison using Puppeteer.
 
@@ -61,7 +63,7 @@ comparison:
 - Cross-version validation
 - Responsive design testing
 
-### 4. Visual-Text Comparison ⭐ NEW
+### 4. Visual-Text Comparison
 
 Combined text content + screenshot comparison.
 

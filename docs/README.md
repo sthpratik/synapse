@@ -1,6 +1,8 @@
 # Synapse Documentation
 
-Welcome to Synapse — CLI and HTTP service for dynamic load testing with K6, plus image/text/screenshot comparison.
+Welcome to Synapse: CLI and HTTP service for dynamic load testing with K6, plus image, text/HTML, and screenshot comparison.
+
+Install the package `synapse-surge`; run `synapse` or `synapse-surge`.
 
 ## What is Synapse?
 
@@ -20,10 +22,22 @@ Synapse generates K6 load testing scripts from simple YAML configurations, suppo
 
 ### Installation
 
-Requires **Node.js 26+**.
+Requires **Node.js 26+**. The npm package is `synapse-surge`; the CLI binaries are `synapse` and `synapse-surge`.
+
+**Global**
 
 ```bash
 npm install -g synapse-surge
+synapse --help
+# or: synapse-surge --help
+```
+
+**Local**
+
+```bash
+npm install synapse-surge
+npx synapse --help
+# or: npx synapse-surge --help
 ```
 
 ### Simple Test
@@ -222,13 +236,16 @@ synapse run --config test.yml --compare-only --save-screenshots
 
 ```bash
 npm install -g synapse-surge
+synapse --help
+# or: synapse-surge --help
 ```
 
 ### Local
 
 ```bash
-npm install synapse
+npm install synapse-surge
 npx synapse --help
+# or: npx synapse-surge --help
 ```
 
 ## Support

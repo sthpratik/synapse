@@ -93,7 +93,7 @@ Once K6 is installed, you can use Synapse normally:
 
 ```bash
 # Install Synapse
-npm install -g synapse
+npm install -g synapse-surge
 
 # Run a load test
 synapse run --config synapse.yml

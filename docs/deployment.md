@@ -77,7 +77,7 @@ npm publish --access public
 ### 4. Verify Installation
 ```bash
 # Test global installation
-npm install -g synapse-load-tester
+npm install -g synapse-surge
 
 # Test CLI
 synapse --help
@@ -254,7 +254,7 @@ docker pull grafana/k6
 ```bash
 # Test in clean environment
 docker run -it node:18 bash
-npm install -g synapse-load-tester
+npm install -g synapse-surge
 synapse --help
 ```
 
