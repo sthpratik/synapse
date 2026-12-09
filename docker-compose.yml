@@ -1,8 +1,9 @@
 services:
   synapse:
+    image: ghcr.io/sthpratik/synapse:latest
     build: .
     ports:
-      - "3000:3000"
+      - "${PORT:-3000}:3000"
     environment:
       PORT: 3000
       DATA_DIR: /data

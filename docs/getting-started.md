@@ -39,7 +39,7 @@ synapse --help
 
 Run comparisons/load tests via API with a report UI — useful on each deploy or from external cron.
 
-**Container (no Node install):**
+**Container only (no Compose, no Node):**
 
 ```bash
 docker pull ghcr.io/sthpratik/synapse:latest
@@ -50,6 +50,8 @@ docker run --rm -p 3000:3000 \
   ghcr.io/sthpratik/synapse:latest
 # open http://localhost:3000
 ```
+
+Compose is optional (`docker compose up -d`). Details: [Service (HTTP / Docker)](service.md).
 
 **From source:**
 

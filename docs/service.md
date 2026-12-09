@@ -30,18 +30,37 @@ Open `http://localhost:3000`.
 
 Seed configs go in `./configs` (example: `configs/default.yml`).
 
-### Docker — pull published image (recommended)
+### Docker run (recommended — Compose not required)
 
 CI pushes to GitHub Container Registry on every `main` commit and `v*` tag:
 
 [`ghcr.io/sthpratik/synapse`](https://github.com/sthpratik/synapse/pkgs/container/synapse)
+
+You only need Docker. Pull the image and run a container:
 
 ```bash
 docker pull ghcr.io/sthpratik/synapse:latest
 
 mkdir -p configs data
 docker run --rm -p 3000:3000 \
-  -e PORT=3000 \
+  -v "$(pwd)/configs:/configs" \
+  -v "$(pwd)/data:/data" \
+  ghcr.io/sthpratik/synapse:latest
+```
+
+Background:
+
+```bash
+docker run -d --name synapse -p 3000:3000 --restart unless-stopped \
+  -v "$(pwd)/configs:/configs" \
+  -v "$(pwd)/data:/data" \
+  ghcr.io/sthpratik/synapse:latest
+```
+
+Map a different host port (`8080` → container `3000`):
+
+```bash
+docker run --rm -p 8080:3000 \
   -v "$(pwd)/configs:/configs" \
   -v "$(pwd)/data:/data" \
   ghcr.io/sthpratik/synapse:latest
@@ -58,10 +77,14 @@ docker run --rm -p 3000:3000 \
   ghcr.io/sthpratik/synapse:1.2.0
 ```
 
-### Docker — build locally
+### Optional: Docker Compose
+
+Uses the same image (`ghcr.io/sthpratik/synapse:latest`). Host port defaults to `3000`; override with `PORT`.
 
 ```bash
-docker compose up --build
+docker compose pull && docker compose up -d   # published image
+docker compose up --build                     # build from this repo
+PORT=8080 docker compose up -d                # host :8080 → container :3000
 ```
 
 | Volume | Purpose |

@@ -47,7 +47,9 @@ npx synapse --help
 
 Run Synapse as an internal service with report history and a simple UI. Cron and deploy hooks stay outside the app and call the API.
 
-### Pull and run the published image (local)
+### Run with Docker only (no Compose, no Node)
+
+Pull the published image and start a container. Compose is optional.
 
 Image: [`ghcr.io/sthpratik/synapse`](https://github.com/sthpratik/synapse/pkgs/container/synapse) (`latest`, `sha-*`, and semver tags from CI).
 
@@ -61,17 +63,41 @@ docker run --rm -p 3000:3000 \
   ghcr.io/sthpratik/synapse:latest
 ```
 
-Put YAML configs in `./configs`, then open `http://localhost:3000`.
-
-### Build from source (local)
+Detached / named (keeps running in the background):
 
 ```bash
-# Node 26+
+docker run -d --name synapse -p 3000:3000 --restart unless-stopped \
+  -v "$(pwd)/configs:/configs" \
+  -v "$(pwd)/data:/data" \
+  ghcr.io/sthpratik/synapse:latest
+```
+
+Other host port (container still listens on 3000):
+
+```bash
+docker run --rm -p 8080:3000 \
+  -v "$(pwd)/configs:/configs" \
+  -v "$(pwd)/data:/data" \
+  ghcr.io/sthpratik/synapse:latest
+```
+
+Put YAML configs in `./configs`, then open `http://localhost:3000` (or `http://localhost:8080` if you remapped the host port).
+
+### Optional: Docker Compose
+
+Same image; host port defaults to `3000` via `PORT`:
+
+```bash
+docker compose pull && docker compose up -d
+# or build from this repo: docker compose up --build
+# or: PORT=8080 docker compose up -d
+```
+
+### Optional: run from source (Node 26+)
+
+```bash
 npm run build
 CONFIG_DIR=./configs DATA_DIR=./data npm run server
-
-# or build the image yourself
-docker compose up --build
 ```
 
 - UI: `http://localhost:3000`
@@ -80,8 +106,6 @@ docker compose up --build
 - Docs: [docs/service.md](docs/service.md)
 - Run flow: [docs/run-flow.md](docs/run-flow.md)
 - Architecture diagram: [docs/architecture-diagram.md](docs/architecture-diagram.md)
-
-Requires **Node.js 26+** for the npm/server path (not needed when using the container).
 
 ## 🏃 Quick Start
 

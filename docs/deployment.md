@@ -13,7 +13,7 @@ This guide covers publishing the Synapse CLI to NPM and running the HTTP service
 
 Preferred way to run Synapse on each deployment or behind external cron.
 
-### Pull from GitHub Container Registry
+### Pull and run with Docker only (no Compose)
 
 Published by Actions on push to `main` / `v*` tags: [`ghcr.io/sthpratik/synapse`](https://github.com/sthpratik/synapse/pkgs/container/synapse)
 
@@ -26,9 +26,13 @@ docker run -d --name synapse -p 3000:3000 --restart unless-stopped \
   ghcr.io/sthpratik/synapse:latest
 ```
 
-### Build from this repo
+Compose is not required for this path.
+
+### Optional: Docker Compose
 
 ```bash
+docker compose pull && docker compose up -d
+# or build from this repo:
 docker compose up --build -d
 ```
 
