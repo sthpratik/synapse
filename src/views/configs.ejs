@@ -20,7 +20,7 @@
         <li>
           <span class="file-list__path"><%= c.name %></span>
           <% if (c.comparisonEnabled) { %><span class="chip chip--instrument">compare</span><% } %>
-          <a class="btn btn--primary" href="/api/runs/trigger/<%= encodeURIComponent(c.name) %><%= c.comparisonEnabled ? '?compare=true' : '' %>">Trigger</a>
+          <button type="button" class="btn btn--primary" data-trigger-config="<%= c.name %>" data-compare="<%= c.comparisonEnabled ? 'true' : 'false' %>">Trigger</button>
         </li>
       <% }) %>
     </ul>

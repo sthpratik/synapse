@@ -300,6 +300,26 @@ main.container {
   align-items: center;
 }
 
+.toast {
+  position: fixed;
+  right: var(--space-md);
+  bottom: var(--space-md);
+  z-index: var(--z-toast);
+  max-width: min(28rem, calc(100vw - 2rem));
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-ink);
+  color: var(--color-paper);
+  border-radius: var(--radius-card);
+  font-size: var(--text-sm);
+  box-shadow: 0 8px 24px color-mix(in oklab, var(--color-ink) 35%, transparent);
+}
+.toast[hidden] { display: none; }
+.toast a {
+  color: var(--color-accent);
+  margin-left: var(--space-xs);
+  text-decoration: underline;
+}
+
 .table-wrap {
   overflow: auto;
   max-height: 70vh;
