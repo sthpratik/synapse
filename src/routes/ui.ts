@@ -11,7 +11,7 @@ export function createUiRouter(store: RunStore, configs: ConfigResolver, queue: 
     res.render('runs', {
       title: 'Synapse Runs',
       runs: store.list(),
-      configs: configs.listMounted()
+      configs: configs.listMountedInfo()
     });
   });
 
@@ -29,7 +29,7 @@ export function createUiRouter(store: RunStore, configs: ConfigResolver, queue: 
   router.get('/configs', (_req, res) => {
     res.render('configs', {
       title: 'Configs',
-      configs: configs.listMounted()
+      configs: configs.listMountedInfo()
     });
   });
 

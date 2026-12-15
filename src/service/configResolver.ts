@@ -1,10 +1,16 @@
 import fs from 'fs';
 import path from 'path';
+import YAML from 'yaml';
 
 export interface ResolvedConfig {
   name: string;
   content: string;
   source: 'mount' | 'upload' | 'body' | 'url';
+}
+
+export interface MountedConfigInfo {
+  name: string;
+  comparisonEnabled: boolean;
 }
 
 export class ConfigResolver {
@@ -60,11 +66,29 @@ export class ConfigResolver {
   }
 
   listMounted(): string[] {
+    return this.listMountedInfo().map((c) => c.name);
+  }
+
+  listMountedInfo(): MountedConfigInfo[] {
     if (!fs.existsSync(this.configDir)) return [];
     return fs
       .readdirSync(this.configDir)
       .filter((f) => /\.(ya?ml|json)$/i.test(f))
-      .sort();
+      .sort()
+      .map((name) => ({
+        name,
+        comparisonEnabled: this.comparisonEnabledInFile(path.join(this.configDir, name))
+      }));
+  }
+
+  private comparisonEnabledInFile(fullPath: string): boolean {
+    try {
+      const raw = fs.readFileSync(fullPath, 'utf8');
+      const doc = /\.json$/i.test(fullPath) ? JSON.parse(raw) : YAML.parse(raw);
+      return Boolean(doc?.comparison?.enabled);
+    } catch {
+      return false;
+    }
   }
 }
 
