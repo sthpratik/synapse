@@ -86,8 +86,8 @@ export class ConfigValidator {
         baseUrl2: Joi.string().uri().when('enabled', { is: true, then: Joi.required() }),
         threshold: Joi.number().min(0).max(1).optional().default(0.1),
         timeout: Joi.number().positive().optional().default(30000),
-        frameMode: Joi.string().valid('first', 'all').optional().default('first'),
-        maxFrames: Joi.number().integer().min(1).max(300).optional().default(30),
+        frameMode: Joi.string().valid('first', 'all').optional().default('all'),
+        maxFrames: Joi.number().integer().min(1).max(10000).optional(),
         reportFormat: Joi.string().valid('csv', 'json').optional().default('csv'),
         screenshot: Joi.object({
           viewport: Joi.object({

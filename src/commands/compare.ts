@@ -54,8 +54,8 @@ export const compareCommand = new Command('compare')
   .option('-o, --output <path>', 'Output directory', './output')
   .option('--timeout <ms>', 'Request timeout in milliseconds', '30000')
   .option('--threshold <value>', 'Image comparison threshold (0-1)', '0.1')
-  .option('--frame-mode <mode>', 'Image frames: first | all (GIF / animated WebP)', 'first')
-  .option('--max-frames <n>', 'Max frames when --frame-mode all', '30')
+  .option('--frame-mode <mode>', 'Image frames: all (default) | first', 'all')
+  .option('--max-frames <n>', 'Optional cap on frames compared (default: all)')
   .option('--viewport <size>', 'Viewport size for screenshots (WIDTHxHEIGHT)', '1920x1080')
   .option('--wait-until <strategy>', 'Wait strategy: load | networkidle', 'networkidle')
   .option('--save-screenshots', 'Save screenshots to output directory (debug mode)')
@@ -95,7 +95,7 @@ export const compareCommand = new Command('compare')
         timeout: parseInt(options.timeout),
         threshold: parseFloat(options.threshold),
         frameMode: options.frameMode,
-        maxFrames: parseInt(options.maxFrames),
+        maxFrames: options.maxFrames != null ? parseInt(options.maxFrames, 10) : undefined,
         screenshot: {
           viewport: { width, height },
           waitUntil: options.waitUntil,

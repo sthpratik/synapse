@@ -1,6 +1,6 @@
-name: "Animated WebP through Image Resizer"
-description: "Pixel-compare animated WebP frames between ais-dev and ais-stage"
-baseUrl: "https://v1.example.com/"
+name: "Animated image comparison"
+description: "Compares every GIF / animated WebP frame; frame-count mismatch is reported"
+baseUrl: "https://cdn-v1.example.com/assets/"
 execution:
   mode: "construct"
   concurrent: 1
@@ -8,24 +8,13 @@ execution:
 comparison:
   enabled: true
   type: "image"
-  baseUrl2: "https://v2.example.com/"
+  baseUrl2: "https://cdn-v2.example.com/assets/"
   threshold: 0.1
   timeout: 120000
-  frameMode: all
-  maxFrames: 40
   reportFormat: "csv"
 parameters:
-  - name: "img"
-    type: "static"
-    value: "https://v1.example.com/largewebptest/animwebp6.webp"
-  - name: "w"
-    type: "integer"
-    min: 100
-    max: 400
-  - name: "h"
-    type: "integer"
-    min: 100
-    max: 400
-  - name: "scale"
-    type: "static"
-    value: "inside"
+  - name: "file"
+    type: "array"
+    values:
+      - "hero.gif"
+      - "loader.webp"

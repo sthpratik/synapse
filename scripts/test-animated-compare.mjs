@@ -1,31 +1,31 @@
+/**
+ * Manual smoke test for animated frame comparison.
+ * Replace ASSET / hosts with your own reachable URLs before running.
+ */
 import { Comparator } from '../dist/comparison/index.js';
 
-const ASSET = 'https://v2.example.com/largewebptest/animwebp6.webp';
+const ASSET = 'https://example.com/assets/animated.webp';
 const enc = encodeURIComponent(ASSET);
 const mk = (host, w = 160, h = 160) =>
-  `https://${host}/?img=${enc}&w=${w}&h=${h}&scale=inside`;
+  `https://${host}/resize?img=${enc}&w=${w}&h=${h}&scale=inside`;
 
 const cases = [
   {
-    name: 'animwebp6 160×160 — first frame only (dev vs stage)',
-    frameMode: 'first',
-    maxFrames: 1,
-    u1: mk('ais-dev.cnvr.in'),
-    u2: mk('ais-stage.cnvr.in')
+    name: 'animated — all frames (default)',
+    u1: mk('cdn-v1.example.com'),
+    u2: mk('cdn-v2.example.com')
   },
   {
-    name: 'animwebp6 160×160 — 20 frames (dev vs stage)',
-    frameMode: 'all',
-    maxFrames: 20,
-    u1: mk('ais-dev.cnvr.in'),
-    u2: mk('ais-stage.cnvr.in')
+    name: 'animated — first frame only',
+    frameMode: 'first',
+    u1: mk('cdn-v1.example.com'),
+    u2: mk('cdn-v2.example.com')
   },
   {
-    name: 'animwebp6 dim mismatch — should fail',
+    name: 'dim mismatch — should fail',
     frameMode: 'first',
-    maxFrames: 1,
-    u1: mk('ais-dev.cnvr.in', 160, 160),
-    u2: mk('ais-stage.cnvr.in', 200, 200)
+    u1: mk('cdn-v1.example.com', 160, 160),
+    u2: mk('cdn-v2.example.com', 200, 200)
   }
 ];
 
@@ -36,8 +36,7 @@ for (const t of cases) {
   const c = new Comparator({
     type: 'image',
     frameMode: t.frameMode,
-    maxFrames: t.maxFrames,
-    timeout: 120000,
+    timeout: 300000,
     threshold: 0.1
   });
   const started = Date.now();

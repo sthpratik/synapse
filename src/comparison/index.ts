@@ -8,9 +8,9 @@ export interface ComparisonConfig {
   type: 'image' | 'text' | 'screenshot' | 'visual-text';
   timeout?: number;
   threshold?: number;
-  /** first = frame 0 only (default); all = every frame up to maxFrames (GIF / animated WebP) */
+  /** all = every frame (default); first = frame 0 only */
   frameMode?: 'first' | 'all';
-  /** Cap frames when frameMode is all (default 30) */
+  /** Optional safety cap; omit to compare every frame */
   maxFrames?: number;
   screenshot?: {
     viewport?: { width: number; height: number };
@@ -56,8 +56,7 @@ export class Comparator {
     this.config = {
       timeout: 30000,
       threshold: 0.1,
-      frameMode: 'first',
-      maxFrames: 30,
+      frameMode: 'all',
       ...config
     };
     this.screenshotter = new Screenshotter(
@@ -166,8 +165,7 @@ export class Comparator {
       ]);
       const pages1 = meta1.pages || 1;
       const pages2 = meta2.pages || 1;
-      const frameMode = this.config.frameMode || 'first';
-      const maxFrames = this.config.maxFrames ?? 30;
+      const frameMode = this.config.frameMode || 'all';
 
       let framesToCompare = 1;
       if (frameMode === 'all') {
@@ -179,6 +177,7 @@ export class Comparator {
             url2Status: status2,
             url1Size: buffer1.length,
             url2Size: buffer2.length,
+            frameCount: 0,
             frameCount1: pages1,
             frameCount2: pages2,
             similarity: 0,
@@ -186,7 +185,11 @@ export class Comparator {
             errorDetails: `URL1 has ${pages1} frame(s), URL2 has ${pages2}`
           };
         }
-        framesToCompare = Math.min(pages1, maxFrames);
+        // Compare every frame unless an explicit maxFrames cap is set
+        framesToCompare =
+          this.config.maxFrames != null
+            ? Math.min(pages1, this.config.maxFrames)
+            : pages1;
       }
 
       let minSimilarity = 100;
