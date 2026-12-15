@@ -17,20 +17,33 @@ export function createRunSummary(outputDir: string): RunSummary {
     screenshots
   };
 
-  // Prefer detailed comparison CSV if present
-  const comparisonCsv = csvReports.find((f) => f.includes('comparison')) || csvReports[0];
+  // Prefer detailed comparison CSV for stats (has width/height / Pixelmatch_*)
+  const comparisonCsv =
+    csvReports.find((f) => f.includes('detailed-comparison')) ||
+    csvReports.find((f) => f.includes('comparison')) ||
+    csvReports[0];
+  // Surface detailed reports first in the UI Reports list
+  summary.csvReports = [
+    ...csvReports.filter((f) => f.includes('detailed-comparison')),
+    ...csvReports.filter((f) => !f.includes('detailed-comparison'))
+  ];
   if (comparisonCsv) {
     try {
       const content = fs.readFileSync(path.join(outputDir, comparisonCsv), 'utf8');
+      const headerLine = content.split('\n')[0] || '';
+      const headers = splitCsvLine(headerLine);
       const lines = content.trim().split('\n').slice(1).filter(Boolean);
       summary.comparisonRows = lines.length;
-      const successIdx = content.split('\n')[0]?.split(',').findIndex((h) => h === 'Success');
-      if (successIdx !== undefined && successIdx >= 0) {
+      const successIdx = headers.findIndex(
+        (h) => h === 'Pixelmatch_Success' || h === 'Success'
+      );
+      if (successIdx >= 0) {
         let ok = 0;
         let fail = 0;
         for (const line of lines) {
           const cols = splitCsvLine(line);
-          if (cols[successIdx] === 'true') ok++;
+          const v = (cols[successIdx] || '').toLowerCase();
+          if (v === 'true') ok++;
           else fail++;
         }
         summary.successful = ok;

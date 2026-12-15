@@ -16,7 +16,7 @@ function generateCsvReport(results: ComparisonRow[], type: 'image' | 'text' | 's
   
   let specificHeaders = '';
   if (type === 'image' || type === 'screenshot') {
-    specificHeaders = ',Width1,Height1,Width2,Height2,DiffPixels,Similarity%,Screenshot1,Screenshot2';
+    specificHeaders = ',Width1,Height1,Width2,Height2,DiffPixels,Similarity%,FramesCompared,FrameCount1,FrameCount2,Screenshot1,Screenshot2';
   } else if (type === 'text') {
     specificHeaders = ',TextMatch,Similarity%';
   } else if (type === 'visual-text') {
@@ -31,7 +31,7 @@ function generateCsvReport(results: ComparisonRow[], type: 'image' | 'text' | 's
     
     let specific = '';
     if (type === 'image' || type === 'screenshot') {
-      specific = `,${result.width1 || ''},${result.height1 || ''},${result.width2 || ''},${result.height2 || ''},${result.diffPixels || result.screenshotDiffPixels || ''},${result.similarity || result.screenshotSimilarity || ''},"${result.screenshot1Path || ''}","${result.screenshot2Path || ''}"`;
+      specific = `,${result.width1 || ''},${result.height1 || ''},${result.width2 || ''},${result.height2 || ''},${result.diffPixels ?? result.screenshotDiffPixels ?? ''},${result.similarity ?? result.screenshotSimilarity ?? ''},${result.frameCount ?? ''},${result.frameCount1 ?? ''},${result.frameCount2 ?? ''},"${result.screenshot1Path || ''}","${result.screenshot2Path || ''}"`;
     } else if (type === 'text') {
       specific = `,${result.textMatch || ''},${result.similarity || ''}`;
     } else if (type === 'visual-text') {
@@ -54,6 +54,8 @@ export const compareCommand = new Command('compare')
   .option('-o, --output <path>', 'Output directory', './output')
   .option('--timeout <ms>', 'Request timeout in milliseconds', '30000')
   .option('--threshold <value>', 'Image comparison threshold (0-1)', '0.1')
+  .option('--frame-mode <mode>', 'Image frames: first | all (GIF / animated WebP)', 'first')
+  .option('--max-frames <n>', 'Max frames when --frame-mode all', '30')
   .option('--viewport <size>', 'Viewport size for screenshots (WIDTHxHEIGHT)', '1920x1080')
   .option('--wait-until <strategy>', 'Wait strategy: load | networkidle', 'networkidle')
   .option('--save-screenshots', 'Save screenshots to output directory (debug mode)')
@@ -84,10 +86,16 @@ export const compareCommand = new Command('compare')
       }
 
       // Initialize comparator
+      if (!['first', 'all'].includes(options.frameMode)) {
+        throw new Error('frame-mode must be: first or all');
+      }
+
       const comparator = new Comparator({
         type: options.type,
         timeout: parseInt(options.timeout),
         threshold: parseFloat(options.threshold),
+        frameMode: options.frameMode,
+        maxFrames: parseInt(options.maxFrames),
         screenshot: {
           viewport: { width, height },
           waitUntil: options.waitUntil,

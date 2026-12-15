@@ -16,8 +16,24 @@ comparison:
   threshold: 0.1
 ```
 
+**Animated GIF / WebP** — compare every frame (default is first frame only):
+
+```yaml
+# Full example: configs/animated.yml / examples/08-animated-image-comparison.yml
+comparison:
+  enabled: true
+  type: "image"
+  baseUrl2: "https://v2.example.com"
+  threshold: 0.1
+  frameMode: all      # first | all
+  maxFrames: 40       # animwebp6 has 192 frames — cap for speed
+```
+
+Asset used in the example: `https://v2.example.com/animwebp6.webp`
+
 **Use Cases:**
 - Compare static images
+- Validate animated GIF / WebP output across environments
 - Validate image generation
 - Check for visual regressions
 
@@ -97,6 +113,10 @@ comparison:
 | `baseUrl2` | string | Second URL to compare | Required |
 | `threshold` | number | Difference threshold (0-1) | `0.1` |
 | `timeout` | number | Request timeout (ms) | `30000` |
+| `frameMode` | string | `first` (default) or `all` — compare every GIF / animated WebP frame | `first` |
+| `maxFrames` | number | Cap when `frameMode: all` | `30` |
+
+For animated GIF/WebP, set `frameMode: all`. Similarity is the **minimum** across compared frames; frame-count mismatches fail.
 
 ### Screenshot Options
 

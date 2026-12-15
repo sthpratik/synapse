@@ -90,10 +90,11 @@ export class ComparisonPostProcessor {
   private generateDetailedCsvReport(results: DetailedComparisonResult[]): string {
     const headers = [
       'Iteration', 'URL1', 'URL2', 'LoadTest_ResponseTime(ms)', 'URL1_Status', 'URL2_Status',
-      'URL1_Size', 'URL2_Size', 'LoadTest_SizeMatch', 'LoadTest_Similarity%', 
-      'Pixelmatch_Success', 'Pixelmatch_ResponseTime(ms)', 'Image_Width1', 'Image_Height1', 
-      'Image_Width2', 'Image_Height2', 'Pixelmatch_DiffPixels', 'Pixelmatch_Similarity%', 
-      'TextMatch', 'TextSimilarity%', 'ScreenshotSimilarity%', 'ScreenshotDiffPixels', 
+      'URL1_Size', 'URL2_Size', 'LoadTest_SizeMatch', 'LoadTest_Similarity%',
+      'Pixelmatch_Success', 'Pixelmatch_ResponseTime(ms)', 'Image_Width1', 'Image_Height1',
+      'Image_Width2', 'Image_Height2', 'Pixelmatch_DiffPixels', 'Pixelmatch_Similarity%',
+      'FramesCompared', 'FrameCount1', 'FrameCount2',
+      'TextMatch', 'TextSimilarity%', 'ScreenshotSimilarity%', 'ScreenshotDiffPixels',
       'VisualTextPassed', 'Screenshot1', 'Screenshot2', 'Error', 'ErrorDetails', 'Timestamp'
     ].join(',') + '\n';
 
@@ -116,8 +117,11 @@ export class ComparisonPostProcessor {
         d?.height1 || '',
         d?.width2 || '',
         d?.height2 || '',
-        d?.diffPixels || '',
-        d?.similarity || '',
+        d?.diffPixels ?? '',
+        d?.similarity ?? '',
+        d?.frameCount ?? '',
+        d?.frameCount1 ?? '',
+        d?.frameCount2 ?? '',
         d?.textMatch || '',
         d?.textSimilarity || '',
         d?.screenshotSimilarity || '',

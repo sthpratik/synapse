@@ -109,9 +109,15 @@
     <% } else if (run.summary.csvReports && run.summary.csvReports.length) { %>
       <div class="btn-row">
         <% run.summary.csvReports.forEach(function(f) { %>
-          <a class="btn btn--primary" href="/runs/<%= run.id %>/view?path=<%= encodeURIComponent(f) %>">Open <%= f %></a>
+          <a class="btn <%= f.includes('detailed-comparison') ? 'btn--primary' : '' %>" href="/runs/<%= run.id %>/view?path=<%= encodeURIComponent(f) %>"><%= reportLabel(f) %></a>
         <% }) %>
       </div>
+      <% const detailedJson = (run.summary.jsonReports || []).find(function(f) { return f.includes('detailed-comparison'); }); %>
+      <% if (detailedJson) { %>
+        <div class="btn-row" style="margin-top: var(--space-sm)">
+          <a class="btn btn--primary" href="/runs/<%= run.id %>/view?path=<%= encodeURIComponent(detailedJson) %>"><%= reportLabel(detailedJson) %></a>
+        </div>
+      <% } %>
     <% } else { %>
       <p class="empty">No CSV report for this run. Open an artifact below.</p>
     <% } %>

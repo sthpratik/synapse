@@ -13,7 +13,18 @@ export interface ComparisonRowView {
   url1Size?: string | number;
   url2Size?: string | number;
   sizeMatch?: boolean | string;
+  /** Prefer pixelmatch similarity when detailedComparison is present */
   similarity?: number;
+  width1?: number;
+  height1?: number;
+  width2?: number;
+  height2?: number;
+  diffPixels?: number;
+  frameCount?: number;
+  frameCount1?: number;
+  frameCount2?: number;
+  detailedSuccess?: boolean;
+  error?: string;
   timestamp?: string;
 }
 
@@ -47,6 +58,14 @@ export function artifactBadge(relativePath: string): string {
   if (kind === 'image') return 'Image';
   if (kind === 'text') return path.extname(relativePath).slice(1).toUpperCase() || 'Text';
   return 'File';
+}
+
+export function reportLabel(relativePath: string): string {
+  const base = path.basename(relativePath);
+  if (base.startsWith('detailed-comparison')) return `Detailed report (${base})`;
+  if (base.startsWith('basic-comparison')) return `Basic report (${base})`;
+  if (base.includes('comparison')) return `Comparison (${base})`;
+  return base;
 }
 
 export function buildFileView(
@@ -87,29 +106,58 @@ export function buildFileView(
   return { ...base, text: raw };
 }
 
-function extractComparisonRows(parsed: unknown): ComparisonRowView[] | undefined {
+export function extractComparisonRows(parsed: unknown): ComparisonRowView[] | undefined {
   if (!Array.isArray(parsed) || !parsed.length) return undefined;
   const first = parsed[0];
   if (!first || typeof first !== 'object') return undefined;
   const row = first as Record<string, unknown>;
-  if (!('similarity' in row || 'sizeMatch' in row) || !('url1' in row)) return undefined;
+  const hasBasic = 'url1' in row && ('similarity' in row || 'sizeMatch' in row || 'detailedComparison' in row);
+  if (!hasBasic) return undefined;
+
   return parsed.map((item, i) => {
     const r = item as Record<string, unknown>;
-    const sim = Number(r.similarity);
+    const d =
+      r.detailedComparison && typeof r.detailedComparison === 'object'
+        ? (r.detailedComparison as Record<string, unknown>)
+        : undefined;
+
+    const pixelSim = d?.similarity != null ? Number(d.similarity) : NaN;
+    const basicSim = r.similarity != null ? Number(r.similarity) : NaN;
+    const similarity = Number.isFinite(pixelSim)
+      ? pixelSim
+      : Number.isFinite(basicSim)
+        ? basicSim
+        : undefined;
+
     return {
-      iteration: (r.iteration as string | number) ?? i,
+      iteration: (r.iteration as string | number) ?? (r.row as string | number) ?? i,
       url1: String(r.url1 ?? ''),
       url2: String(r.url2 ?? ''),
-      responseTime: r.responseTime as string | number | undefined,
-      url1Status: r.url1Status as string | number | undefined,
-      url2Status: r.url2Status as string | number | undefined,
-      url1Size: r.url1Size as string | number | undefined,
-      url2Size: r.url2Size as string | number | undefined,
+      responseTime: (d?.responseTime as string | number | undefined) ?? (r.responseTime as string | number | undefined),
+      url1Status: (d?.url1Status as string | number | undefined) ?? (r.url1Status as string | number | undefined),
+      url2Status: (d?.url2Status as string | number | undefined) ?? (r.url2Status as string | number | undefined),
+      url1Size: (d?.url1Size as string | number | undefined) ?? (r.url1Size as string | number | undefined),
+      url2Size: (d?.url2Size as string | number | undefined) ?? (r.url2Size as string | number | undefined),
       sizeMatch: r.sizeMatch as boolean | string | undefined,
-      similarity: Number.isFinite(sim) ? sim : undefined,
+      similarity,
+      width1: numOrUndef(d?.width1),
+      height1: numOrUndef(d?.height1),
+      width2: numOrUndef(d?.width2),
+      height2: numOrUndef(d?.height2),
+      diffPixels: numOrUndef(d?.diffPixels),
+      frameCount: numOrUndef(d?.frameCount),
+      frameCount1: numOrUndef(d?.frameCount1),
+      frameCount2: numOrUndef(d?.frameCount2),
+      detailedSuccess: typeof d?.success === 'boolean' ? d.success : undefined,
+      error: d?.error != null ? String(d.error) : undefined,
       timestamp: r.timestamp != null ? String(r.timestamp) : undefined
     };
   });
+}
+
+function numOrUndef(v: unknown): number | undefined {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : undefined;
 }
 
 function parseCsv(content: string): { headers: string[]; rows: string[][] } {

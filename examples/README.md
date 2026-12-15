@@ -13,6 +13,7 @@ Complete example configurations with detailed comments.
 | [05-mobile-screenshot.yml](05-mobile-screenshot.yml) | Screenshot | Mobile UI testing | `synapse run --config 05-mobile-screenshot.yml --compare-only --save-screenshots` |
 | [06-batch-mode.yml](06-batch-mode.yml) | Batch | URL list testing | `synapse run --config 06-batch-mode.yml --compare --save-screenshots` |
 | [07-advanced-parameters.yml](07-advanced-parameters.yml) | Advanced | All parameter types | `synapse run --config 07-advanced-parameters.yml --compare` |
+| [08-animated-image-comparison.yml](08-animated-image-comparison.yml) | Image | Animated GIF / WebP frames | `synapse run --config 08-animated-image-comparison.yml --compare` |
 
 ## Example Details
 

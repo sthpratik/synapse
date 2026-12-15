@@ -1,0 +1,31 @@
+name: "Animated WebP through Image Resizer"
+description: "Pixel-compare animated WebP frames between ais-dev and ais-stage"
+baseUrl: "https://v1.example.com/"
+execution:
+  mode: "construct"
+  concurrent: 1
+  iterations: 1
+comparison:
+  enabled: true
+  type: "image"
+  baseUrl2: "https://v2.example.com/"
+  threshold: 0.1
+  timeout: 120000
+  frameMode: all
+  maxFrames: 40
+  reportFormat: "csv"
+parameters:
+  - name: "img"
+    type: "static"
+    value: "https://v1.example.com/largewebptest/animwebp6.webp"
+  - name: "w"
+    type: "integer"
+    min: 100
+    max: 400
+  - name: "h"
+    type: "integer"
+    min: 100
+    max: 400
+  - name: "scale"
+    type: "static"
+    value: "inside"

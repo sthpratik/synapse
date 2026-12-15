@@ -300,6 +300,8 @@ export class SynapseRunner {
           type: config.comparison!.type,
           threshold: config.comparison!.threshold,
           timeout: config.comparison!.timeout,
+          frameMode: config.comparison!.frameMode,
+          maxFrames: config.comparison!.maxFrames,
           screenshot: config.comparison!.screenshot,
           saveScreenshots: saveScreenshots,
           outputDir: outputDir
@@ -338,6 +340,8 @@ export class SynapseRunner {
       type: config.comparison!.type,
       threshold: config.comparison!.threshold,
       timeout: config.comparison!.timeout,
+      frameMode: config.comparison!.frameMode,
+      maxFrames: config.comparison!.maxFrames,
       screenshot: config.comparison!.screenshot,
       saveScreenshots: saveScreenshots,
       outputDir: outputDir
@@ -402,7 +406,7 @@ export class SynapseRunner {
     
     let specificHeaders = '';
     if (type === 'image' || type === 'screenshot') {
-      specificHeaders = ',Width1,Height1,Width2,Height2,DiffPixels,Similarity%,Screenshot1,Screenshot2';
+      specificHeaders = ',Width1,Height1,Width2,Height2,DiffPixels,Similarity%,FramesCompared,FrameCount1,FrameCount2,Screenshot1,Screenshot2';
     } else if (type === 'text') {
       specificHeaders = ',TextMatch,Similarity%';
     } else if (type === 'visual-text') {
@@ -417,7 +421,7 @@ export class SynapseRunner {
       
       let specific = '';
       if (type === 'image' || type === 'screenshot') {
-        specific = `,${result.width1 || ''},${result.height1 || ''},${result.width2 || ''},${result.height2 || ''},${result.diffPixels || result.screenshotDiffPixels || ''},${result.similarity || result.screenshotSimilarity || ''},"${result.screenshot1Path || ''}","${result.screenshot2Path || ''}"`;
+        specific = `,${result.width1 || ''},${result.height1 || ''},${result.width2 || ''},${result.height2 || ''},${result.diffPixels ?? result.screenshotDiffPixels ?? ''},${result.similarity ?? result.screenshotSimilarity ?? ''},${result.frameCount ?? ''},${result.frameCount1 ?? ''},${result.frameCount2 ?? ''},"${result.screenshot1Path || ''}","${result.screenshot2Path || ''}"`;
       } else if (type === 'text') {
         specific = `,${result.textMatch || ''},${result.similarity || result.textSimilarity || ''}`;
       } else if (type === 'visual-text') {

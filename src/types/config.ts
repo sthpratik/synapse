@@ -17,6 +17,10 @@ export interface ComparisonConfig {
   baseUrl2: string;
   timeout?: number;
   threshold?: number;
+  /** first = frame 0 only (default); all = GIF / animated WebP frames */
+  frameMode?: 'first' | 'all';
+  /** Cap when frameMode is all (default 30) */
+  maxFrames?: number;
   reportFormat?: 'csv' | 'json';
   screenshot?: ScreenshotConfig;
 }

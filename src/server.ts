@@ -8,7 +8,7 @@ import { purgeExpiredRuns, startRetentionLoop } from './service/retention';
 import { RunStore } from './service/runStore';
 import { createApiRouter } from './routes/api';
 import { createUiRouter } from './routes/ui';
-import { artifactBadge } from './service/fileView';
+import { artifactBadge, reportLabel } from './service/fileView';
 
 const PORT = Number(process.env.PORT || 3000);
 const DATA_DIR = path.resolve(process.env.DATA_DIR || './data');
@@ -35,6 +35,7 @@ const viewsDir = path.join(__dirname, 'views');
 app.set('view engine', 'ejs');
 app.set('views', viewsDir);
 app.locals.artifactBadge = artifactBadge;
+app.locals.reportLabel = reportLabel;
 app.locals.shortId = (id: string) => (id && id.length > 12 ? `${id.slice(0, 8)}…` : id);
 app.locals.formatDuration = (start?: string | null, end?: string | null) => {
   if (!start || !end) return null;

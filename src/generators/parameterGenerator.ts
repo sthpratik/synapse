@@ -91,17 +91,17 @@ export class ParameterGenerator {
       throw new Error(`Column '${param.column}' not found in CSV file: ${param.file}`);
     }
     
-    return this.autoEncode(value);
+    // Raw value — URLSearchParams / K6 encodeURIComponent encode once at URL build time
+    return String(value);
   }
 
   private async generateUrl(param: Parameter): Promise<string> {
     const url = await this.generateFromCsv(param);
-    
-    // Auto-encoding is already applied in generateFromCsv
+
     if (param.encoding === 'base64') {
       return Buffer.from(url).toString('base64');
     }
-    
+
     return url;
   }
 
@@ -109,7 +109,8 @@ export class ParameterGenerator {
     if (param.value === undefined) {
       throw new Error(`Static parameter '${param.name}' must have value defined`);
     }
-    return this.autoEncode(param.value);
+    // Raw value — avoid double-encoding with UrlConstructor / K6
+    return param.value;
   }
 
   private async loadCsvData(filePath: string): Promise<any[]> {

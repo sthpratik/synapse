@@ -62,10 +62,12 @@
       <% file.comparisonRows.forEach(function(row) { %>
         <%
           const sim = row.similarity != null ? Number(row.similarity) : null;
-          const match = row.sizeMatch === true || row.sizeMatch === 'true' || sim === 100;
-          const mismatch = row.sizeMatch === false || row.sizeMatch === 'false' || (sim != null && sim < 100);
+          const detailedOk = row.detailedSuccess === true;
+          const detailedFail = row.detailedSuccess === false;
+          const match = detailedOk || (!detailedFail && (row.sizeMatch === true || row.sizeMatch === 'true' || sim === 100));
+          const mismatch = detailedFail || row.sizeMatch === false || row.sizeMatch === 'false' || (sim != null && sim < 100 && !detailedOk);
         %>
-        <article class="cmp <%= match ? 'cmp--match' : '' %> <%= mismatch && !match ? 'cmp--mismatch' : '' %>" data-filter-text="<%= [row.url1, row.url2, row.url1Status, row.url2Status, row.similarity].join(' ') %>">
+        <article class="cmp <%= match ? 'cmp--match' : '' %> <%= mismatch && !match ? 'cmp--mismatch' : '' %>" data-filter-text="<%= [row.url1, row.url2, row.url1Status, row.url2Status, row.similarity, row.width1, row.height1].join(' ') %>">
           <div class="cmp__top">
             <span class="cmp__iter">iteration <%= row.iteration %></span>
             <span class="cmp__sim"><%= sim != null ? sim + '%' : '—' %></span>
@@ -81,6 +83,10 @@
             <% if (row.responseTime != null) { %><span>time <span class="measured"><%= row.responseTime %> ms</span></span><% } %>
             <% if (row.url1Status != null) { %><span>status <span class="measured"><%= row.url1Status %>/<%= row.url2Status %></span></span><% } %>
             <% if (row.url1Size != null) { %><span>size <span class="measured"><%= row.url1Size %>/<%= row.url2Size %></span></span><% } %>
+            <% if (row.width1 != null) { %><span>size px <span class="measured"><%= row.width1 %>×<%= row.height1 %></span> / <span class="measured"><%= row.width2 %>×<%= row.height2 %></span></span><% } %>
+            <% if (row.diffPixels != null) { %><span>diff px <span class="measured"><%= row.diffPixels %></span></span><% } %>
+            <% if (row.frameCount != null) { %><span>frames <span class="measured"><%= row.frameCount %></span><% if (row.frameCount1 != null) { %> (<%= row.frameCount1 %>/<%= row.frameCount2 %>)<% } %></span><% } %>
+            <% if (row.error) { %><span><%= row.error %></span><% } %>
             <% if (row.timestamp) { %><span class="measured"><%= row.timestamp %></span><% } %>
           </div>
         </article>

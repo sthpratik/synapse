@@ -1,5 +1,5 @@
 name: "Image Resizer Load Test"
-baseUrl: "https://ais-dev.cnvr.in/imageresizer/"
+baseUrl: "https://v2.example.com/"
 execution:
   mode: "construct"
   concurrent: 10
@@ -7,14 +7,14 @@ execution:
 comparison:
   enabled: true
   type: "image"
-  baseUrl2: "https://ais-stage.cnvr.in/imageresizer/"
+  baseUrl2: "https://v1.example.com/"
   threshold: 0.1
   timeout: 30000
   reportFormat: "csv"  
 parameters:
   - name: "img"
     type: "static"
-    value: "https://jarvis-dev.cnvr.in/generated-content/imagen-3_0-generate-002/2025-11-07/imagen-1762538161670-a0e93ab5.webp"
+    value: "https://v2.example.com/imagen-1762538161670-a0e93ab5.webp"
   - name: "w"
     type: "integer"
     min: 100

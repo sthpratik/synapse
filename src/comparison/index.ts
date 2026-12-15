@@ -8,6 +8,10 @@ export interface ComparisonConfig {
   type: 'image' | 'text' | 'screenshot' | 'visual-text';
   timeout?: number;
   threshold?: number;
+  /** first = frame 0 only (default); all = every frame up to maxFrames (GIF / animated WebP) */
+  frameMode?: 'first' | 'all';
+  /** Cap frames when frameMode is all (default 30) */
+  maxFrames?: number;
   screenshot?: {
     viewport?: { width: number; height: number };
     waitUntil?: 'load' | 'networkidle';
@@ -30,6 +34,9 @@ export interface ComparisonResult {
   height2?: number;
   diffPixels?: number;
   similarity?: number;
+  frameCount?: number;
+  frameCount1?: number;
+  frameCount2?: number;
   textMatch?: boolean;
   textSimilarity?: number;
   screenshotSimilarity?: number;
@@ -49,6 +56,8 @@ export class Comparator {
     this.config = {
       timeout: 30000,
       threshold: 0.1,
+      frameMode: 'first',
+      maxFrames: 30,
       ...config
     };
     this.screenshotter = new Screenshotter(
@@ -151,47 +160,88 @@ export class Comparator {
 
   private async compareImages(buffer1: Buffer, buffer2: Buffer, responseTime: number, status1: number, status2: number): Promise<ComparisonResult> {
     try {
-      // Use Sharp to decode any image format and convert to raw RGBA
-      const [img1Info, img2Info] = await Promise.all([
-        sharp(buffer1).ensureAlpha().raw().toBuffer({ resolveWithObject: true }),
-        sharp(buffer2).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+      const [meta1, meta2] = await Promise.all([
+        sharp(buffer1).metadata(),
+        sharp(buffer2).metadata()
       ]);
+      const pages1 = meta1.pages || 1;
+      const pages2 = meta2.pages || 1;
+      const frameMode = this.config.frameMode || 'first';
+      const maxFrames = this.config.maxFrames ?? 30;
 
-      const img1 = { 
-        width: img1Info.info.width, 
-        height: img1Info.info.height, 
-        data: img1Info.data 
-      };
-      const img2 = { 
-        width: img2Info.info.width, 
-        height: img2Info.info.height, 
-        data: img2Info.data 
-      };
-
-      if (img1.width !== img2.width || img1.height !== img2.height) {
-        return {
-          success: false,
-          responseTime,
-          url1Status: status1,
-          url2Status: status2,
-          url1Size: buffer1.length,
-          url2Size: buffer2.length,
-          width1: img1.width,
-          height1: img1.height,
-          width2: img2.width,
-          height2: img2.height,
-          diffPixels: -1,
-          similarity: 0,
-          error: 'Image dimensions mismatch'
-        };
+      let framesToCompare = 1;
+      if (frameMode === 'all') {
+        if (pages1 !== pages2) {
+          return {
+            success: false,
+            responseTime,
+            url1Status: status1,
+            url2Status: status2,
+            url1Size: buffer1.length,
+            url2Size: buffer2.length,
+            frameCount1: pages1,
+            frameCount2: pages2,
+            similarity: 0,
+            error: 'Frame count mismatch',
+            errorDetails: `URL1 has ${pages1} frame(s), URL2 has ${pages2}`
+          };
+        }
+        framesToCompare = Math.min(pages1, maxFrames);
       }
 
-      const diffPixels = pixelmatch(img1.data, img2.data, null, img1.width, img1.height, {
-        threshold: this.config.threshold
-      });
-      
-      const totalPixels = img1.width * img1.height;
-      const similarity = Math.round((1 - (diffPixels / totalPixels)) * 10000) / 100;
+      let minSimilarity = 100;
+      let totalDiffPixels = 0;
+      let width1 = 0;
+      let height1 = 0;
+      let width2 = 0;
+      let height2 = 0;
+
+      for (let page = 0; page < framesToCompare; page++) {
+        const [img1Info, img2Info] = await Promise.all([
+          sharp(buffer1, { page }).ensureAlpha().raw().toBuffer({ resolveWithObject: true }),
+          sharp(buffer2, { page }).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+        ]);
+
+        const img1 = { width: img1Info.info.width, height: img1Info.info.height, data: img1Info.data };
+        const img2 = { width: img2Info.info.width, height: img2Info.info.height, data: img2Info.data };
+
+        if (page === 0) {
+          width1 = img1.width;
+          height1 = img1.height;
+          width2 = img2.width;
+          height2 = img2.height;
+        }
+
+        if (img1.width !== img2.width || img1.height !== img2.height) {
+          return {
+            success: false,
+            responseTime,
+            url1Status: status1,
+            url2Status: status2,
+            url1Size: buffer1.length,
+            url2Size: buffer2.length,
+            width1: img1.width,
+            height1: img1.height,
+            width2: img2.width,
+            height2: img2.height,
+            frameCount: framesToCompare,
+            frameCount1: pages1,
+            frameCount2: pages2,
+            diffPixels: -1,
+            similarity: 0,
+            error: 'Image dimensions mismatch',
+            errorDetails: frameMode === 'all' ? `Frame ${page}` : undefined
+          };
+        }
+
+        const diffPixels = pixelmatch(img1.data, img2.data, null, img1.width, img1.height, {
+          threshold: this.config.threshold
+        });
+        const totalPixels = img1.width * img1.height;
+        const similarity = Math.round((1 - diffPixels / totalPixels) * 10000) / 100;
+        totalDiffPixels += diffPixels;
+        if (similarity < minSimilarity) minSimilarity = similarity;
+      }
 
       return {
         success: true,
@@ -200,14 +250,16 @@ export class Comparator {
         url2Status: status2,
         url1Size: buffer1.length,
         url2Size: buffer2.length,
-        width1: img1.width,
-        height1: img1.height,
-        width2: img2.width,
-        height2: img2.height,
-        diffPixels,
-        similarity
+        width1,
+        height1,
+        width2,
+        height2,
+        diffPixels: totalDiffPixels,
+        similarity: minSimilarity,
+        frameCount: framesToCompare,
+        frameCount1: pages1,
+        frameCount2: pages2
       };
-
     } catch (error) {
       return {
         success: false,
