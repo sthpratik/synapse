@@ -64,6 +64,7 @@ meta.summary = {
   totalArtifacts: artifacts.length,
   csvReports: artifacts.filter((f) => f.endsWith('.csv')),
   jsonReports: artifacts.filter((f) => f.endsWith('.json')),
+  htmlReports: artifacts.filter((f) => /\.html?$/i.test(f)),
   screenshots: artifacts.filter((f) => /\.(png|jpe?g|webp|gif)$/i.test(f)),
   comparisonRows: comparisonResults.length,
   successful: comparisonResults.filter((r) => r.url1Status === 200 && r.url2Status === 200).length,

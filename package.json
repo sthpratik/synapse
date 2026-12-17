@@ -1,6 +1,6 @@
 {
   "name": "synapse-surge",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Dynamic load testing tool with screenshot comparison, visual-text validation, and intelligent version comparison using K6, Puppeteer, and Sharp",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

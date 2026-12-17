@@ -16,6 +16,8 @@ export interface RunOptions {
   enableComparison?: boolean;
   comparisonOnly?: boolean;
   saveScreenshots?: boolean;
+  /** Live k6 web dashboard (port 5665). Default exports HTML only without holding the process. */
+  liveDashboard?: boolean;
 }
 
 export interface RunResult {
@@ -33,6 +35,7 @@ export interface SimpleTestOptions {
   outputDir: string;
   dryRun?: boolean;
   keepScript?: boolean;
+  liveDashboard?: boolean;
 }
 
 export class SynapseRunner {
@@ -85,7 +88,9 @@ export class SynapseRunner {
       }
 
       console.log(chalk.blue('🚀 Running K6 load test...'));
-      await this.runK6Test(scriptPath, options.outputDir);
+      await this.runK6Test(scriptPath, options.outputDir, {
+        liveDashboard: options.liveDashboard
+      });
 
       if (hasComparison) {
         console.log(chalk.blue('🔍 Processing comparison results...'));
@@ -154,7 +159,9 @@ export class SynapseRunner {
     }
     
     console.log(chalk.blue('🚀 Running K6 load test...'));
-    await this.runK6Test(scriptPath, options.outputDir);
+    await this.runK6Test(scriptPath, options.outputDir, {
+      liveDashboard: options.liveDashboard
+    });
     
     if (!options.keepScript) {
       fs.unlinkSync(scriptPath);
@@ -185,21 +192,54 @@ export class SynapseRunner {
     return scriptPath;
   }
 
-  private async runK6Test(scriptPath: string, outputDir: string): Promise<void> {
+  private async runK6Test(
+    scriptPath: string,
+    outputDir: string,
+    opts: { liveDashboard?: boolean } = {}
+  ): Promise<void> {
     // Check and optionally install K6
     const k6Available = await ensureK6Installed(true);
     if (!k6Available) {
       throw new Error('K6 not found');
     }
 
+    if (!fs.existsSync(outputDir)) {
+      fs.mkdirSync(outputDir, { recursive: true });
+    }
+
     const outputFile = path.join(outputDir, 'results.json');
     const logFile = path.join(outputDir, 'k6.log');
+    const dashboardReport = path.join(outputDir, 'k6-dashboard-report.html');
     const command = `k6 run --out json=${outputFile} --console-output=${logFile} ${scriptPath}`;
+
+    // Built-in k6 web dashboard: always export HTML; live port only when requested
+    // https://grafana.com/docs/k6/latest/results-output/web-dashboard/
+    const live = Boolean(opts.liveDashboard);
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      K6_WEB_DASHBOARD: 'true',
+      K6_WEB_DASHBOARD_EXPORT: dashboardReport,
+      // PORT=-1 disables the HTTP server so CI/service runs exit; export still works
+      K6_WEB_DASHBOARD_PORT: live
+        ? process.env.K6_WEB_DASHBOARD_PORT || '5665'
+        : '-1',
+      // Shorter period so brief Synapse runs still get charts when possible
+      K6_WEB_DASHBOARD_PERIOD: process.env.K6_WEB_DASHBOARD_PERIOD || '1s'
+    };
+    if (live) {
+      env.K6_WEB_DASHBOARD_OPEN = process.env.K6_WEB_DASHBOARD_OPEN || 'true';
+    }
     
     try {
       console.log(chalk.gray(`Running: ${command}`));
-      execSync(command, { stdio: 'inherit' });
+      if (live) {
+        console.log(chalk.blue('📈 k6 web dashboard: http://127.0.0.1:5665'));
+      }
+      execSync(command, { stdio: 'inherit', env });
       console.log(chalk.green(`📊 Results saved to: ${outputFile}`));
+      if (fs.existsSync(dashboardReport)) {
+        console.log(chalk.green(`📈 k6 dashboard report: ${dashboardReport}`));
+      }
       
       // Parse logs for comparison data
       if (fs.existsSync(logFile)) {
@@ -209,6 +249,9 @@ export class SynapseRunner {
       // Even if K6 fails, try to parse any comparison data
       if (fs.existsSync(logFile)) {
         await this.parseComparisonLogs(logFile, outputDir);
+      }
+      if (fs.existsSync(dashboardReport)) {
+        console.log(chalk.yellow(`📈 k6 dashboard report (partial): ${dashboardReport}`));
       }
       throw new Error('K6 test execution failed');
     }
@@ -376,6 +419,25 @@ export class SynapseRunner {
   }
 
   private async generateUrlsForComparison(config: SynapseConfig): Promise<Array<{url1: string, url2: string}>> {
+    if (config.execution.mode === 'batch') {
+      if (!config.batch) throw new Error('Batch mode requires batch configuration');
+      const { parse } = await import('csv-parse/sync');
+      const csvContent = fs.readFileSync(config.batch.file, 'utf-8');
+      const records = parse(csvContent, { columns: true, skip_empty_lines: true, trim: true });
+      const base = config.baseUrl.replace(/\/$/, '');
+      return records
+        .map((row: Record<string, string>) => (row[config.batch!.column] || '').trim())
+        .filter(Boolean)
+        .map((pathOrUrl: string) => {
+          const url1 = /^https?:\/\//i.test(pathOrUrl)
+            ? pathOrUrl
+            : pathOrUrl.startsWith('/')
+              ? `${base}${pathOrUrl}`
+              : `${base}/${pathOrUrl}`;
+          return { url1, url2: url1.replace(config.baseUrl, config.comparison!.baseUrl2) };
+        });
+    }
+
     const { ParameterGenerator } = await import('./generators/parameterGenerator.js');
     const { UrlConstructor } = await import('./generators/urlConstructor.js');
     

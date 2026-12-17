@@ -129,8 +129,18 @@ DATA_DIR/
     {runId}/
       meta.json
       config.yml
-      output/          # K6 results, comparison CSVs, screenshots, …
+      output/          # K6 results, k6-dashboard-report.html, comparison CSVs, screenshots, …
 ```
+
+### Reports in the UI
+
+After a successful load test, the run page **Reports** section links to:
+
+- **`k6-dashboard-report.html`** — k6 web dashboard export (charts / metrics). Open in an iframe or full page. See [k6 Web Dashboard](k6-dashboard.md).
+- Comparison CSV/JSON reports when `--compare` / `?compare=true` was used.
+
+Comparison-only jobs skip k6, so they will not include a dashboard HTML report.
+
 
 ## Config sources
 

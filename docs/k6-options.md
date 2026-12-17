@@ -261,3 +261,12 @@ thresholds:
   http_req_failed: ["rate<0.001"]  # 99.9% success rate
   checks: ["rate>0.999"]
 ```
+
+## 📈 Web Dashboard & HTML Report
+
+Synapse enables k6’s [web dashboard](https://grafana.com/docs/k6/latest/results-output/web-dashboard/) on every load test:
+
+- **HTML report**: `{outputDir}/k6-dashboard-report.html` (always)
+- **Live UI**: `synapse run --dashboard` → http://127.0.0.1:5665
+
+`k6Options` in YAML still control VUs, thresholds, and scenarios. Dashboard behavior is controlled by CLI/`K6_WEB_DASHBOARD_*` env vars — see [k6 Web Dashboard](k6-dashboard.md).

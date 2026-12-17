@@ -104,22 +104,36 @@
     <div class="panel__head">
       <h2 id="reports-heading">Reports</h2>
     </div>
+    <%
+      const htmlReports = (run.summary && run.summary.htmlReports) || [];
+      const csvReports = (run.summary && run.summary.csvReports) || [];
+      const detailedJson = ((run.summary && run.summary.jsonReports) || []).find(function(f) { return f.includes('detailed-comparison'); });
+      const hasReports = htmlReports.length || csvReports.length || detailedJson;
+    %>
     <% if (!run.summary) { %>
       <p class="empty">No summary yet. The run is still queued or running.</p>
-    <% } else if (run.summary.csvReports && run.summary.csvReports.length) { %>
-      <div class="btn-row">
-        <% run.summary.csvReports.forEach(function(f) { %>
-          <a class="btn <%= f.includes('detailed-comparison') ? 'btn--primary' : '' %>" href="/runs/<%= run.id %>/view?path=<%= encodeURIComponent(f) %>"><%= reportLabel(f) %></a>
-        <% }) %>
-      </div>
-      <% const detailedJson = (run.summary.jsonReports || []).find(function(f) { return f.includes('detailed-comparison'); }); %>
+    <% } else if (hasReports) { %>
+      <% if (htmlReports.length) { %>
+        <div class="btn-row">
+          <% htmlReports.forEach(function(f) { %>
+            <a class="btn btn--primary" href="/runs/<%= run.id %>/view?path=<%= encodeURIComponent(f) %>"><%= reportLabel(f) %></a>
+          <% }) %>
+        </div>
+      <% } %>
+      <% if (csvReports.length) { %>
+        <div class="btn-row" style="<%= htmlReports.length ? 'margin-top: var(--space-sm)' : '' %>">
+          <% csvReports.forEach(function(f) { %>
+            <a class="btn <%= f.includes('detailed-comparison') ? 'btn--primary' : '' %>" href="/runs/<%= run.id %>/view?path=<%= encodeURIComponent(f) %>"><%= reportLabel(f) %></a>
+          <% }) %>
+        </div>
+      <% } %>
       <% if (detailedJson) { %>
         <div class="btn-row" style="margin-top: var(--space-sm)">
           <a class="btn btn--primary" href="/runs/<%= run.id %>/view?path=<%= encodeURIComponent(detailedJson) %>"><%= reportLabel(detailedJson) %></a>
         </div>
       <% } %>
     <% } else { %>
-      <p class="empty">No CSV report for this run. Open an artifact below.</p>
+      <p class="empty">No report for this run. Open an artifact below.</p>
     <% } %>
   </section>
 

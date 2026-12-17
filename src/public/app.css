@@ -326,6 +326,33 @@ main.container {
   border: var(--rule-hair) solid var(--color-rule);
   border-radius: var(--radius-card);
 }
+.table-wrap--scroll,
+.well--scroll {
+  overflow: auto;
+  max-height: 70vh;
+  scrollbar-gutter: stable both-edges;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-muted) var(--color-paper-3);
+}
+.table-wrap--scroll::-webkit-scrollbar,
+.well--scroll::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+.table-wrap--scroll::-webkit-scrollbar-track,
+.well--scroll::-webkit-scrollbar-track {
+  background: var(--color-paper-3);
+}
+.table-wrap--scroll::-webkit-scrollbar-thumb,
+.well--scroll::-webkit-scrollbar-thumb {
+  background: var(--color-muted);
+  border-radius: 6px;
+  border: 2px solid var(--color-paper-3);
+}
+.table-wrap--scroll::-webkit-scrollbar-corner,
+.well--scroll::-webkit-scrollbar-corner {
+  background: var(--color-paper-3);
+}
 table.data {
   width: 100%;
   border-collapse: collapse;
@@ -345,6 +372,9 @@ table.data th {
   color: var(--color-muted);
   background: var(--color-paper-3);
   white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 1;
 }
 table.data tbody tr:hover { background: var(--color-paper-3); }
 table.data td.measured,
@@ -366,7 +396,7 @@ table.data a:focus-visible { outline: 2px solid var(--color-focus); outline-offs
   min-width: 100%;
 }
 .report-table td {
-  max-width: 18rem;
+  max-width: 28rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -376,6 +406,12 @@ table.data a:focus-visible { outline: 2px solid var(--color-focus); outline-offs
   white-space: normal;
   overflow: visible;
   word-break: break-all;
+}
+.code-block--pre {
+  white-space: pre;
+  word-break: normal;
+  overflow: visible;
+  min-width: max-content;
 }
 
 .config-list,
@@ -519,6 +555,18 @@ table.data a:focus-visible { outline: 2px solid var(--color-focus); outline-offs
 .cmp-list {
   display: grid;
   gap: var(--space-sm);
+  max-height: 75vh;
+  overflow: auto;
+  padding-right: var(--space-2xs);
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-muted) var(--color-paper-3);
+}
+.cmp-list::-webkit-scrollbar { width: 12px; height: 12px; }
+.cmp-list::-webkit-scrollbar-thumb {
+  background: var(--color-muted);
+  border-radius: 6px;
+  border: 2px solid var(--color-paper-3);
 }
 .cmp {
   border: var(--rule-hair) solid var(--color-rule);
@@ -621,6 +669,15 @@ table.data a:focus-visible { outline: 2px solid var(--color-focus); outline-offs
   border-radius: var(--radius-card);
   border: var(--rule-hair) solid var(--color-rule);
 }
+.report-frame {
+  display: block;
+  width: 100%;
+  min-height: 75vh;
+  height: 80vh;
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-3);
+}
 
 .empty {
   margin: 0;
@@ -646,18 +703,19 @@ table.data a:focus-visible { outline: 2px solid var(--color-focus); outline-offs
 @media (max-width: 40rem) {
   .top { padding-inline: var(--space-md); }
   main.container { padding-inline: var(--space-md); }
-  table.data thead { display: none; }
-  table.data tr {
+  /* Keep report CSVs as a scrollable grid; stack other small tables */
+  table.data:not(.report-table) thead { display: none; }
+  table.data:not(.report-table) tr {
     display: grid;
     gap: var(--space-2xs);
     padding: var(--space-sm) var(--space-md);
     border-bottom: var(--rule-hair) solid var(--color-rule);
   }
-  table.data td {
+  table.data:not(.report-table) td {
     border: 0;
     padding: 0;
   }
-  table.data td::before {
+  table.data:not(.report-table) td::before {
     content: attr(data-label);
     display: block;
     font-family: var(--font-body);

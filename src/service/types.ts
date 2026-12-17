@@ -29,6 +29,7 @@ export interface RunSummary {
   totalArtifacts: number;
   csvReports: string[];
   jsonReports: string[];
+  htmlReports: string[];
   screenshots: string[];
   comparisonRows?: number;
   successful?: number;

@@ -23,6 +23,9 @@ synapse run [options]
 | `--compare` | Run comparison if enabled | - |
 | `--compare-only` | Run only comparison (skip load test) | - |
 | `--save-screenshots` | Save screenshots during comparison | - |
+| `--dashboard` | Open live [k6 web dashboard](https://grafana.com/docs/k6/latest/results-output/web-dashboard/) at http://127.0.0.1:5665 | - |
+
+Every load test also writes `k6-dashboard-report.html` into the output directory (even without `--dashboard`). See [k6 Web Dashboard](k6-dashboard.md).
 
 **Examples:**
 
@@ -32,6 +35,9 @@ synapse run --config test.yml
 
 # Dry run (generate script only)
 synapse run --config test.yml --dry-run
+
+# Live k6 dashboard while the test runs
+synapse run --config test.yml --dashboard
 
 # Run with comparison
 synapse run --config test.yml --compare
@@ -61,11 +67,15 @@ synapse test [options]
 | `-o, --output <path>` | Output directory | No |
 | `--dry-run` | Generate script only | No |
 | `--keep-script` | Keep generated script | No |
+| `--dashboard` | Open live k6 web dashboard | No |
 
 **Example:**
 
 ```bash
 synapse test --url "https://api.example.com" --concurrent 10 --requests 100
+
+# With live dashboard + HTML report in ./output
+synapse test --url "https://api.example.com" --concurrent 5 --requests 50 --dashboard
 ```
 
 ### `synapse compare`
@@ -252,6 +262,7 @@ open output/screenshots/
 
 - Use `--dry-run` to verify script generation before running
 - Use `--keep-script` to inspect generated K6 scripts
+- Use `--dashboard` for a live k6 web UI; HTML report is always written to `output/k6-dashboard-report.html`
 - Use `--compare-only` for faster comparison without load testing
 - Use `--save-screenshots` to debug visual differences
 - Check `output/` directory for all generated files

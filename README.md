@@ -388,6 +388,9 @@ Options:
 - `--keep-script` - Keep generated K6 script
 - `--compare` - Run comparison if enabled in config (opt-in)
 - `--compare-only` - Generate URLs and run comparison only (skip load test)
+- `--dashboard` - Open live [k6 web dashboard](https://grafana.com/docs/k6/latest/results-output/web-dashboard/) at http://127.0.0.1:5665
+
+Every load test also writes `k6-dashboard-report.html` into the output folder (viewable in the Synapse UI Reports section). Full guide: [docs/k6-dashboard.md](docs/k6-dashboard.md).
 
 ### `synapse validate`
 Validate configuration file:

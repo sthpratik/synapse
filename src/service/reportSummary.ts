@@ -6,6 +6,7 @@ export function createRunSummary(outputDir: string): RunSummary {
   const artifacts = listFiles(outputDir);
   const csvReports = artifacts.filter((f) => f.endsWith('.csv'));
   const jsonReports = artifacts.filter((f) => f.endsWith('.json'));
+  const htmlReports = artifacts.filter((f) => /\.html?$/i.test(f));
   const screenshots = artifacts.filter((f) =>
     /\.(png|jpe?g|webp|gif)$/i.test(f)
   );
@@ -14,6 +15,10 @@ export function createRunSummary(outputDir: string): RunSummary {
     totalArtifacts: artifacts.length,
     csvReports,
     jsonReports,
+    htmlReports: [
+      ...htmlReports.filter((f) => f.includes('k6-dashboard')),
+      ...htmlReports.filter((f) => !f.includes('k6-dashboard'))
+    ],
     screenshots
   };
 

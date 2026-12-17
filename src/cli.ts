@@ -26,6 +26,7 @@ program
   .option('--compare', 'Run comparison if enabled in config')
   .option('--compare-only', 'Run only comparison (skip load test)')
   .option('--save-screenshots', 'Save screenshots during comparison (debug mode)')
+  .option('--dashboard', 'Open live k6 web dashboard (http://127.0.0.1:5665) during the run')
   .action(async (options) => {
     try {
       console.log(chalk.blue('🔄 Starting Synapse Load Test...'));
@@ -43,7 +44,8 @@ program
         keepScript: options.keepScript,
         enableComparison: options.compare,
         comparisonOnly: options.compareOnly,
-        saveScreenshots: options.saveScreenshots
+        saveScreenshots: options.saveScreenshots,
+        liveDashboard: options.dashboard
       });
       if (!result.success) {
         console.error(chalk.red('❌ Error:'), result.error);
@@ -358,6 +360,7 @@ program
   .option('-o, --output <path>', 'Output directory for results', './output')
   .option('--dry-run', 'Generate K6 script without running the test')
   .option('--keep-script', 'Keep generated K6 script after test completion')
+  .option('--dashboard', 'Open live k6 web dashboard (http://127.0.0.1:5665) during the run')
   .action(async (options) => {
     try {
       console.log(chalk.blue('🔄 Starting Simple Load Test...'));
@@ -369,7 +372,8 @@ program
         requests: parseInt(options.requests),
         outputDir: options.output,
         dryRun: options.dryRun,
-        keepScript: options.keepScript
+        keepScript: options.keepScript,
+        liveDashboard: options.dashboard
       });
 
     } catch (error) {

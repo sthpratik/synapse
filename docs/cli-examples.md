@@ -403,10 +403,15 @@ synapse run --dry-run
 # Step 4: Run test
 synapse run
 
+# Step 4b (optional): Live k6 dashboard while running
+synapse run --dashboard
+# → http://127.0.0.1:5665  ·  HTML: output/k6-dashboard-report.html
+
 # Step 5: Run with comparison
 synapse run --compare --save-screenshots
 
 # Step 6: Review results
+open output/k6-dashboard-report.html
 cat output/detailed-comparison-*.csv
 open output/screenshots/
 ```
@@ -468,6 +473,9 @@ synapse compare --file urls.csv --type image
 ```bash
 # Always save screenshots when debugging
 synapse run --config test.yml --compare --save-screenshots
+
+# Live k6 metrics while reproducing a load issue
+synapse run --config test.yml --dashboard
 
 # Keep script to inspect generated code
 synapse run --config test.yml --keep-script

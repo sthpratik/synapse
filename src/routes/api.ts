@@ -170,11 +170,13 @@ export function createApiRouter(
         ? 'text/csv; charset=utf-8'
         : ext === 'json'
           ? 'application/json; charset=utf-8'
-          : ext === 'log' || ext === 'txt'
-            ? 'text/plain; charset=utf-8'
-            : ext === 'yml' || ext === 'yaml'
-              ? 'text/yaml; charset=utf-8'
-              : undefined;
+          : ext === 'html' || ext === 'htm'
+            ? 'text/html; charset=utf-8'
+            : ext === 'log' || ext === 'txt'
+              ? 'text/plain; charset=utf-8'
+              : ext === 'yml' || ext === 'yaml'
+                ? 'text/yaml; charset=utf-8'
+                : undefined;
     if (type) res.type(type);
     res.setHeader(
       'Content-Disposition',

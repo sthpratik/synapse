@@ -262,6 +262,13 @@ export default function() {
   }`;
   }
 
+  private resolveBatchUrl(value: string): string {
+    const path = value.trim();
+    if (/^https?:\/\//i.test(path)) return path;
+    const base = this.config.baseUrl.replace(/\/$/, '');
+    return path.startsWith('/') ? `${base}${path}` : `${base}/${path}`;
+  }
+
   private async loadUrlsFromCsv(filePath: string, column: string): Promise<string[]> {
     return new Promise((resolve, reject) => {
       const urls: string[] = [];
@@ -270,7 +277,7 @@ export default function() {
         .pipe(csv())
         .on('data', (data: any) => {
           if (data[column]) {
-            urls.push(data[column]);
+            urls.push(this.resolveBatchUrl(data[column]));
           }
         })
         .on('end', () => resolve(urls))

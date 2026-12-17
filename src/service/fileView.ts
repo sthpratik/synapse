@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
-export type FileViewKind = 'csv' | 'json' | 'yaml' | 'text' | 'image' | 'binary';
+export type FileViewKind = 'csv' | 'json' | 'yaml' | 'text' | 'image' | 'html' | 'binary';
 
 export interface ComparisonRowView {
   iteration: string | number;
@@ -37,6 +37,7 @@ export interface FileViewModel {
   comparisonRows?: ComparisonRowView[];
   csv?: { headers: string[]; rows: string[][] };
   imageUrl?: string;
+  htmlUrl?: string;
   downloadUrl: string;
 }
 
@@ -45,6 +46,7 @@ export function classifyArtifact(relativePath: string): FileViewKind {
   if (ext === '.csv') return 'csv';
   if (ext === '.json') return 'json';
   if (ext === '.yml' || ext === '.yaml') return 'yaml';
+  if (ext === '.html' || ext === '.htm') return 'html';
   if (/\.(png|jpe?g|webp|gif)$/i.test(ext)) return 'image';
   if (/\.(log|txt|js|md)$/i.test(ext)) return 'text';
   return 'binary';
@@ -55,6 +57,7 @@ export function artifactBadge(relativePath: string): string {
   if (kind === 'csv') return 'CSV';
   if (kind === 'json') return 'JSON';
   if (kind === 'yaml') return 'YAML';
+  if (kind === 'html') return 'HTML';
   if (kind === 'image') return 'Image';
   if (kind === 'text') return path.extname(relativePath).slice(1).toUpperCase() || 'Text';
   return 'File';
@@ -62,6 +65,9 @@ export function artifactBadge(relativePath: string): string {
 
 export function reportLabel(relativePath: string): string {
   const base = path.basename(relativePath);
+  if (base.startsWith('k6-dashboard') || base === 'k6-dashboard-report.html') {
+    return `k6 dashboard (${base})`;
+  }
   if (base.startsWith('detailed-comparison')) return `Detailed report (${base})`;
   if (base.startsWith('basic-comparison')) return `Basic report (${base})`;
   if (base.includes('comparison')) return `Comparison (${base})`;
@@ -84,6 +90,13 @@ export function buildFileView(
     };
   }
 
+  if (kind === 'html') {
+    return {
+      ...base,
+      htmlUrl: `/api/runs/${runId}/files?path=${encodeURIComponent(relativePath)}`
+    };
+  }
+
   if (kind === 'binary') return base;
 
   const raw = fs.readFileSync(absolutePath, 'utf8');
@@ -101,7 +114,13 @@ export function buildFileView(
     }
   }
   if (kind === 'csv') {
-    return { ...base, csv: parseCsv(raw), text: raw };
+    const csv = parseCsv(raw);
+    return {
+      ...base,
+      csv,
+      text: raw,
+      comparisonRows: extractComparisonRowsFromCsv(csv)
+    };
   }
   return { ...base, text: raw };
 }
@@ -156,8 +175,90 @@ export function extractComparisonRows(parsed: unknown): ComparisonRowView[] | un
 }
 
 function numOrUndef(v: unknown): number | undefined {
+  if (v === '' || v == null) return undefined;
   const n = Number(v);
   return Number.isFinite(n) ? n : undefined;
+}
+
+/** Map comparison-report CSVs into the same card model used for JSON results. */
+export function extractComparisonRowsFromCsv(csv: {
+  headers: string[];
+  rows: string[][];
+}): ComparisonRowView[] | undefined {
+  const col = (...names: string[]) => {
+    const lower = csv.headers.map((h) => h.trim().toLowerCase());
+    for (const name of names) {
+      const i = lower.indexOf(name.toLowerCase());
+      if (i >= 0) return i;
+    }
+    return -1;
+  };
+  const cell = (row: string[], i: number) => (i >= 0 ? (row[i] ?? '').trim() : '');
+
+  const iUrl1 = col('URL1', 'url1');
+  const iUrl2 = col('URL2', 'url2');
+  if (iUrl1 < 0 || iUrl2 < 0) return undefined;
+
+  const iRow = col('Row', 'Iteration');
+  const iSuccess = col('Success', 'Pixelmatch_Success');
+  const iRt = col('ResponseTime(ms)', 'Pixelmatch_ResponseTime(ms)');
+  const iS1 = col('URL1_Status');
+  const iS2 = col('URL2_Status');
+  const iSz1 = col('URL1_Size');
+  const iSz2 = col('URL2_Size');
+  const iSim = col(
+    'Similarity%',
+    'Pixelmatch_Similarity%',
+    'ScreenshotSimilarity%',
+    'TextSimilarity%',
+    'LoadTest_Similarity%'
+  );
+  const iW1 = col('Width1', 'Image_Width1');
+  const iH1 = col('Height1', 'Image_Height1');
+  const iW2 = col('Width2', 'Image_Width2');
+  const iH2 = col('Height2', 'Image_Height2');
+  const iDiff = col('DiffPixels', 'Pixelmatch_DiffPixels', 'ScreenshotDiffPixels');
+  const iFrames = col('FramesCompared', 'frameCount');
+  const iFc1 = col('FrameCount1');
+  const iFc2 = col('FrameCount2');
+  const iErr = col('Error', 'ErrorDetails');
+  const iTs = col('Timestamp');
+  const iSizeMatch = col('SizeMatch', 'LoadTest_SizeMatch');
+
+  return csv.rows.map((row, i) => {
+    const successRaw = cell(row, iSuccess).toLowerCase();
+    const detailedSuccess =
+      successRaw === 'true' ? true : successRaw === 'false' ? false : undefined;
+    const sizeMatchRaw = cell(row, iSizeMatch).toLowerCase();
+    const sizeMatch =
+      sizeMatchRaw === 'true' ? true : sizeMatchRaw === 'false' ? false : sizeMatchRaw || undefined;
+    const simRaw = cell(row, iSim);
+    const similarity = simRaw !== '' && Number.isFinite(Number(simRaw)) ? Number(simRaw) : undefined;
+
+    return {
+      iteration: cell(row, iRow) || i + 1,
+      url1: cell(row, iUrl1),
+      url2: cell(row, iUrl2),
+      responseTime: cell(row, iRt) || undefined,
+      url1Status: cell(row, iS1) || undefined,
+      url2Status: cell(row, iS2) || undefined,
+      url1Size: cell(row, iSz1) || undefined,
+      url2Size: cell(row, iSz2) || undefined,
+      sizeMatch,
+      similarity,
+      width1: numOrUndef(cell(row, iW1)),
+      height1: numOrUndef(cell(row, iH1)),
+      width2: numOrUndef(cell(row, iW2)),
+      height2: numOrUndef(cell(row, iH2)),
+      diffPixels: numOrUndef(cell(row, iDiff)),
+      frameCount: numOrUndef(cell(row, iFrames)),
+      frameCount1: numOrUndef(cell(row, iFc1)),
+      frameCount2: numOrUndef(cell(row, iFc2)),
+      detailedSuccess,
+      error: cell(row, iErr) || undefined,
+      timestamp: cell(row, iTs) || undefined
+    };
+  });
 }
 
 function parseCsv(content: string): { headers: string[]; rows: string[][] } {

@@ -23,6 +23,7 @@
 **Installation**
 - [K6 Installation](k6-installation.md)
 - [K6 Auto-Install](k6-auto-install.md)
+- [k6 Web Dashboard](k6-dashboard.md)
 
 **Advanced**
 - [MCP Integration](mcp-integration.md)

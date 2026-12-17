@@ -153,6 +153,8 @@ Row,Similarity%,Screenshot1,Screenshot2
 - [Debug Mode](debug-mode.md) - Screenshot saving and debugging
 - [Parameter Types](parameter-types.md) - All parameter options
 - [K6 Options](k6-options.md) - K6 configuration
+- [k6 Web Dashboard](k6-dashboard.md) - Live dashboard and HTML report
+- [Output Files](output-files.md) - Report artifacts and columns
 - [Examples](examples.md) - Real-world examples
 
 ## Examples

@@ -15,48 +15,22 @@
 </header>
 
 <section class="panel">
-  <% if (file.kind === 'csv' && file.csv) { %>
-    <div class="toolbar">
-      <div class="field">
-        <label for="table-filter">Filter rows</label>
-        <input id="table-filter" type="search" name="filter" placeholder="Match any cell" data-filter-table="#report-table" autocomplete="off" />
-      </div>
-      <p class="panel__note measured"><%= file.csv.rows.length %> rows</p>
-    </div>
-    <div class="table-wrap">
-      <table class="data report-table" id="report-table">
-        <thead>
-          <tr>
-            <% file.csv.headers.forEach(function(h) { %>
-              <th scope="col"><%= h %></th>
-            <% }) %>
-          </tr>
-        </thead>
-        <tbody>
-          <% file.csv.rows.forEach(function(row) { %>
-            <tr>
-              <% row.forEach(function(cell, i) { %>
-                <td class="measured" data-label="<%= file.csv.headers[i] || '' %>"><%= cell %></td>
-              <% }) %>
-            </tr>
-          <% }) %>
-        </tbody>
-      </table>
-    </div>
-    <details class="disclosure" style="margin-top: var(--space-md)">
-      <summary><span class="panel__note">Raw CSV</span></summary>
-      <div class="disclosure__body">
-        <div class="well"><pre class="code-block"><%= file.text %></pre></div>
-      </div>
-    </details>
-
-  <% } else if (file.comparisonRows && file.comparisonRows.length) { %>
+  <% if (file.comparisonRows && file.comparisonRows.length) { %>
+    <%
+      const cmpMatch = file.comparisonRows.filter(function(row) {
+        const sim = row.similarity != null ? Number(row.similarity) : null;
+        const detailedOk = row.detailedSuccess === true;
+        const detailedFail = row.detailedSuccess === false;
+        return detailedOk || (!detailedFail && (row.sizeMatch === true || row.sizeMatch === 'true' || sim === 100));
+      }).length;
+      const cmpFail = file.comparisonRows.length - cmpMatch;
+    %>
     <div class="toolbar">
       <div class="field">
         <label for="cmp-filter">Filter comparisons</label>
-        <input id="cmp-filter" type="search" name="filter" placeholder="URL or status" data-filter-list="#cmp-list" autocomplete="off" />
+        <input id="cmp-filter" type="search" name="filter" placeholder="URL, status, or error" data-filter-list="#cmp-list" autocomplete="off" />
       </div>
-      <p class="panel__note measured"><%= file.comparisonRows.length %> comparisons</p>
+      <p class="panel__note measured"><%= file.comparisonRows.length %> comparisons · <span class="stat__value--ok"><%= cmpMatch %> ok</span> · <span class="stat__value--bad"><%= cmpFail %> fail</span></p>
     </div>
     <div class="cmp-list" id="cmp-list">
       <% file.comparisonRows.forEach(function(row) { %>
@@ -67,10 +41,10 @@
           const match = detailedOk || (!detailedFail && (row.sizeMatch === true || row.sizeMatch === 'true' || sim === 100));
           const mismatch = detailedFail || row.sizeMatch === false || row.sizeMatch === 'false' || (sim != null && sim < 100 && !detailedOk);
         %>
-        <article class="cmp <%= match ? 'cmp--match' : '' %> <%= mismatch && !match ? 'cmp--mismatch' : '' %>" data-filter-text="<%= [row.url1, row.url2, row.url1Status, row.url2Status, row.similarity, row.width1, row.height1].join(' ') %>">
+        <article class="cmp <%= match ? 'cmp--match' : '' %> <%= mismatch && !match ? 'cmp--mismatch' : '' %>" data-filter-text="<%= [row.url1, row.url2, row.url1Status, row.url2Status, row.similarity, row.width1, row.height1, row.error].join(' ') %>">
           <div class="cmp__top">
-            <span class="cmp__iter">iteration <%= row.iteration %></span>
-            <span class="cmp__sim"><%= sim != null ? sim + '%' : '—' %></span>
+            <span class="cmp__iter"><%= file.kind === 'csv' ? 'row' : 'iteration' %> <%= row.iteration %></span>
+            <span class="cmp__sim"><%= sim != null ? sim + '%' : (match ? 'ok' : (mismatch ? 'fail' : '—')) %></span>
           </div>
           <% if (sim != null) { %>
             <div class="bar" aria-hidden="true"><span style="width: <%= Math.max(0, Math.min(100, sim)) %>%"></span></div>
@@ -93,9 +67,70 @@
       <% }) %>
     </div>
     <details class="disclosure" style="margin-top: var(--space-md)">
-      <summary><span class="panel__note">Raw JSON</span></summary>
+      <summary><span class="panel__note"><%= file.kind === 'csv' ? 'Table + raw CSV' : 'Raw JSON' %></span></summary>
       <div class="disclosure__body">
-        <div class="well"><pre class="code-block"><%= file.jsonPretty %></pre></div>
+        <% if (file.kind === 'csv' && file.csv) { %>
+          <div class="table-wrap table-wrap--scroll">
+            <table class="data report-table" id="report-table">
+              <thead>
+                <tr>
+                  <% file.csv.headers.forEach(function(h) { %>
+                    <th scope="col"><%= h %></th>
+                  <% }) %>
+                </tr>
+              </thead>
+              <tbody>
+                <% file.csv.rows.forEach(function(row) { %>
+                  <tr>
+                    <% row.forEach(function(cell, i) { %>
+                      <td class="measured" data-label="<%= file.csv.headers[i] || '' %>"><% if (/^https?:\/\//i.test(cell)) { %><a href="<%= cell %>" rel="noopener noreferrer" target="_blank"><%= cell %></a><% } else { %><%= cell %><% } %></td>
+                    <% }) %>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+          <div class="well well--scroll" style="margin-top: var(--space-md)">
+            <pre class="code-block code-block--pre"><%= file.text %></pre>
+          </div>
+        <% } else { %>
+          <div class="well well--scroll"><pre class="code-block code-block--pre"><%= file.jsonPretty %></pre></div>
+        <% } %>
+      </div>
+    </details>
+
+  <% } else if (file.kind === 'csv' && file.csv) { %>
+    <div class="toolbar">
+      <div class="field">
+        <label for="table-filter">Filter rows</label>
+        <input id="table-filter" type="search" name="filter" placeholder="Match any cell" data-filter-table="#report-table" autocomplete="off" />
+      </div>
+      <p class="panel__note measured"><%= file.csv.rows.length %> rows</p>
+    </div>
+    <div class="table-wrap table-wrap--scroll">
+      <table class="data report-table" id="report-table">
+        <thead>
+          <tr>
+            <% file.csv.headers.forEach(function(h) { %>
+              <th scope="col"><%= h %></th>
+            <% }) %>
+          </tr>
+        </thead>
+        <tbody>
+          <% file.csv.rows.forEach(function(row) { %>
+            <tr>
+              <% row.forEach(function(cell, i) { %>
+                <td class="measured" data-label="<%= file.csv.headers[i] || '' %>"><% if (/^https?:\/\//i.test(cell)) { %><a href="<%= cell %>" rel="noopener noreferrer" target="_blank"><%= cell %></a><% } else { %><%= cell %><% } %></td>
+              <% }) %>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <details class="disclosure" style="margin-top: var(--space-md)">
+      <summary><span class="panel__note">Raw CSV</span></summary>
+      <div class="disclosure__body">
+        <div class="well well--scroll"><pre class="code-block code-block--pre"><%= file.text %></pre></div>
       </div>
     </details>
 
@@ -112,6 +147,14 @@
 
   <% } else if (file.kind === 'image' && file.imageUrl) { %>
     <img class="report-image" src="<%= file.imageUrl %>" alt="<%= file.path %>" width="1200" height="800" />
+
+  <% } else if (file.kind === 'html' && file.htmlUrl) { %>
+    <div class="toolbar">
+      <a class="btn btn--primary" href="<%= file.htmlUrl %>" target="_blank" rel="noopener noreferrer">Open full page</a>
+      <a class="btn btn--quiet" href="<%= file.downloadUrl %>">Download</a>
+      <p class="panel__note">k6 web dashboard report</p>
+    </div>
+    <iframe class="report-frame" src="<%= file.htmlUrl %>" title="<%= file.path %>" loading="lazy"></iframe>
 
   <% } else if (file.text != null) { %>
     <div class="well"><pre class="code-block"><%= file.text %></pre></div>

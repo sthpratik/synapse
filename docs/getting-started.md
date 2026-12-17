@@ -77,13 +77,17 @@ synapse test --url "https://example.com" --concurrent 10 --requests 100
 1. Generates K6 script automatically
 2. Runs 100 requests with 10 concurrent users
 3. Shows performance metrics
-4. Saves results to `output/`
+4. Saves results to `output/` (including `k6-dashboard-report.html`)
 
 **Output:**
 ```
 ✅ Load test completed!
 📊 Results: output/results.json
+📈 k6 dashboard report: output/k6-dashboard-report.html
 ```
+
+Open the HTML report in a browser, or use `--dashboard` for a live view at http://127.0.0.1:5665. Details: [k6 Web Dashboard](k6-dashboard.md).
+
 
 ---
 
