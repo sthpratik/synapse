@@ -10,6 +10,7 @@ services:
       CONFIG_DIR: /configs
       MAX_CONCURRENT_RUNS: 1
       REPORT_TTL_DAYS: 30
+      THEME: ${THEME:-dark}
       PUPPETEER_EXECUTABLE_PATH: /usr/bin/chromium
     volumes:
       - ./configs:/configs

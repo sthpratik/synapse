@@ -103,7 +103,24 @@ Image includes Node 26, K6 (GitHub release binary for amd64/arm64), and Chromium
 | `DATA_DIR` | `./data` | Run + report storage |
 | `MAX_CONCURRENT_RUNS` | `1` | Parallel job cap (keep low; K6 + Puppeteer are heavy) |
 | `REPORT_TTL_DAYS` | `30` | Auto-delete older runs (`0` disables) |
+| `THEME` | `dark` | UI theme: `dark` or `light` (alias: `SYNAPSE_THEME`) |
 | `PUPPETEER_EXECUTABLE_PATH` | (Puppeteer bundled) | Chromium path in containers |
+
+### UI theme
+
+Default is **dark**. Override for the HTTP UI (runs, reports, health):
+
+```bash
+# Env (Docker / Compose)
+THEME=light docker compose up -d
+# or in compose: THEME: light
+
+# CLI when starting the server
+node dist/server.js --theme light
+THEME=light npm run server
+```
+
+`--theme` on the command line wins over `THEME` / `SYNAPSE_THEME`. Invalid values fall back to `dark`.
 
 ## How a run works
 

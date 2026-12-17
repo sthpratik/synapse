@@ -98,9 +98,10 @@ docker compose pull && docker compose up -d
 ```bash
 npm run build
 CONFIG_DIR=./configs DATA_DIR=./data npm run server
+# Light UI: THEME=light npm run server   or   node dist/server.js --theme light
 ```
 
-- UI: `http://localhost:3000`
+- UI: `http://localhost:3000` (theme: `THEME` / `--theme`, default `dark`)
 - Trigger mounted config: `GET /api/runs/trigger/default.yml?compare=true`
 - Upload config: `POST /api/runs` with multipart `config` file
 - Docs: [docs/service.md](docs/service.md)

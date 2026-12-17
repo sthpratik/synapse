@@ -27,6 +27,10 @@
     <p class="stat__hint">max <%= maxConcurrent %></p>
   </div>
   <div>
+    <p class="stat__label">Theme</p>
+    <p class="stat__value"><%= typeof theme !== 'undefined' ? theme : 'dark' %></p>
+  </div>
+  <div>
     <p class="stat__label">Report TTL</p>
     <p class="stat__value"><%= reportTtlDays %></p>
     <p class="stat__hint">days</p>
