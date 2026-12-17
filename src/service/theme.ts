@@ -1,6 +1,7 @@
 export type UiTheme = 'dark' | 'light';
 
-/** Resolve UI theme: CLI `--theme` wins, then THEME / SYNAPSE_THEME env, default dark. */
+/** Resolve Synapse UI theme: CLI `--theme` wins, then THEME / SYNAPSE_THEME env, default dark.
+ *  k6 HTML reports stay light (native export); they are not themed by this setting. */
 export function resolveUiTheme(
   argv: string[] = process.argv.slice(2),
   env: NodeJS.ProcessEnv = process.env

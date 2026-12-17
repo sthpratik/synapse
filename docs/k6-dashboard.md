@@ -58,6 +58,10 @@ K6_WEB_DASHBOARD_PERIOD=5s synapse run --config test.yml --dashboard
 
 Comparison-only runs do not produce a k6 dashboard report.
 
+### Theme
+
+k6’s exported HTML is always **light** (Grafana’s native look). Synapse’s `THEME` / `--theme` only affects Synapse UI pages (runs, comparison cards, etc.), not this file.
+
 ## Charts and short tests
 
 k6 only includes graphs in the HTML report when the test duration is greater than about **three times** `K6_WEB_DASHBOARD_PERIOD`. Synapse defaults the period to `1s` so brief runs are more likely to get charts. Very short smoke tests may still show limited graphs — increase iterations/duration or lower the period further if needed.
