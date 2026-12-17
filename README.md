@@ -98,10 +98,11 @@ docker compose pull && docker compose up -d
 ```bash
 npm run build
 CONFIG_DIR=./configs DATA_DIR=./data npm run server
-# Light UI: THEME=light npm run server   or   node dist/server.js --theme light
+# Light Synapse UI: THEME=light npm run server   or   node dist/server.js --theme light
+# (k6 dashboard HTML reports stay light regardless)
 ```
 
-- UI: `http://localhost:3000` (theme: `THEME` / `--theme`, default `dark`)
+- UI: `http://localhost:3000` (Synapse pages: `THEME` / `--theme`, default `dark`; k6 HTML report is always light)
 - Trigger mounted config: `GET /api/runs/trigger/default.yml?compare=true`
 - Upload config: `POST /api/runs` with multipart `config` file
 - Docs: [docs/service.md](docs/service.md)
