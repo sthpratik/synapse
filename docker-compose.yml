@@ -8,7 +8,7 @@ services:
       PORT: 3000
       DATA_DIR: /data
       CONFIG_DIR: /configs
-      MAX_CONCURRENT_RUNS: 1
+      MAX_CONCURRENT_RUNS: 2
       REPORT_TTL_DAYS: 30
       THEME: ${THEME:-dark}
       PUPPETEER_EXECUTABLE_PATH: /usr/bin/chromium

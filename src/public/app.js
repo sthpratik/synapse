@@ -53,10 +53,21 @@
   async function triggerConfig(btn) {
     const name = btn.getAttribute('data-trigger-config');
     if (!name) return;
+    const compareOnly = btn.getAttribute('data-compare-only') === 'true';
     const compare = btn.getAttribute('data-compare') === 'true';
+    const params = new URLSearchParams();
+    if (compareOnly) params.set('compareOnly', 'true');
+    else if (compare) params.set('compare', 'true');
+    const qs = params.toString();
     const url =
-      '/api/runs/trigger/' + encodeURIComponent(name) + (compare ? '?compare=true' : '');
-    btn.disabled = true;
+      '/api/runs/trigger/' + encodeURIComponent(name) + (qs ? '?' + qs : '');
+    const actions = btn.closest('.config-list__actions');
+    const buttons = actions
+      ? Array.from(actions.querySelectorAll('button'))
+      : [btn];
+    buttons.forEach((b) => {
+      b.disabled = true;
+    });
     try {
       const res = await fetch(url);
       const data = await res.json().catch(() => ({}));
@@ -64,15 +75,19 @@
         showToast(data.error || 'Trigger failed (' + res.status + ')');
         return;
       }
-      showToast('Queued ' + (data.status || 'run') + ' · ' + (data.id || ''), data.id ? '/runs/' + data.id : null);
-      // Refresh runs list when on home page
+      const label = compareOnly ? 'Compare-only queued' : 'Queued';
+      showToast(label + ' · ' + (data.id || ''), data.id ? '/runs/' + data.id : null);
+      // Show the new run in the list right away (API already returned 202)
       if (location.pathname === '/' || location.pathname === '/runs') {
-        setTimeout(() => location.reload(), 600);
+        location.reload();
+        return;
       }
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Trigger failed');
     } finally {
-      btn.disabled = false;
+      buttons.forEach((b) => {
+        b.disabled = false;
+      });
     }
   }
 

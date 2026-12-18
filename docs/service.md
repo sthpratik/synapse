@@ -101,7 +101,7 @@ Image includes Node 26, K6 (GitHub release binary for amd64/arm64), and Chromium
 | `PORT` | `3000` | HTTP port |
 | `CONFIG_DIR` | `./configs` | Mounted config folder |
 | `DATA_DIR` | `./data` | Run + report storage |
-| `MAX_CONCURRENT_RUNS` | `1` | Parallel job cap (keep low; K6 + Puppeteer are heavy) |
+| `MAX_CONCURRENT_RUNS` | `2` | Parallel job cap (raise if needed; K6 + Puppeteer are heavy) |
 | `REPORT_TTL_DAYS` | `30` | Auto-delete older runs (`0` disables) |
 | `THEME` | `dark` | Synapse UI theme: `dark` or `light` (alias: `SYNAPSE_THEME`). Does not change k6 HTML reports. |
 | `PUPPETEER_EXECUTABLE_PATH` | (Puppeteer bundled) | Chromium path in containers |
@@ -225,6 +225,10 @@ Pass as query params and/or JSON body. Truthy values: `true`, `1`, `yes`.
 | `saveScreenshots` | `--save-screenshots` |
 | `dryRun` | `--dry-run` |
 | `keepScript` | `--keep-script` |
+
+### UI trigger buttons
+
+Configs with `comparison.enabled` show **Trigger** (k6 load test + compare) and **Compare only** (`compareOnly=true`, skips k6). The API returns `202` immediately; runs appear as `queued` / `running`. Default `MAX_CONCURRENT_RUNS=2` so a second trigger can start while another is in flight (raise via env if needed).
 
 ## Reports, UI, and sharing
 

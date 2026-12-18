@@ -14,7 +14,7 @@ import { resolveUiTheme } from './service/theme';
 const PORT = Number(process.env.PORT || 3000);
 const DATA_DIR = path.resolve(process.env.DATA_DIR || './data');
 const CONFIG_DIR = path.resolve(process.env.CONFIG_DIR || './configs');
-const MAX_CONCURRENT_RUNS = Math.max(1, Number(process.env.MAX_CONCURRENT_RUNS || 1));
+const MAX_CONCURRENT_RUNS = Math.max(1, Number(process.env.MAX_CONCURRENT_RUNS || 2));
 const REPORT_TTL_DAYS = Number(process.env.REPORT_TTL_DAYS || 30);
 const THEME = resolveUiTheme();
 

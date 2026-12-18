@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as yaml from 'yaml';
-import { execSync } from 'child_process';
+import { execSync, spawn } from 'child_process';
 import chalk from 'chalk';
 import { SynapseConfig } from './types/config';
 import { ConfigValidator } from './validators/configValidator';
@@ -210,7 +210,7 @@ export class SynapseRunner {
     const outputFile = path.join(outputDir, 'results.json');
     const logFile = path.join(outputDir, 'k6.log');
     const dashboardReport = path.join(outputDir, 'k6-dashboard-report.html');
-    const command = `k6 run --out json=${outputFile} --console-output=${logFile} ${scriptPath}`;
+    const args = ['run', `--out=json=${outputFile}`, `--console-output=${logFile}`, scriptPath];
 
     // Built-in k6 web dashboard: always export HTML; live port only when requested
     // https://grafana.com/docs/k6/latest/results-output/web-dashboard/
@@ -229,32 +229,33 @@ export class SynapseRunner {
     if (live) {
       env.K6_WEB_DASHBOARD_OPEN = process.env.K6_WEB_DASHBOARD_OPEN || 'true';
     }
-    
-    try {
-      console.log(chalk.gray(`Running: ${command}`));
-      if (live) {
-        console.log(chalk.blue('📈 k6 web dashboard: http://127.0.0.1:5665'));
-      }
-      execSync(command, { stdio: 'inherit', env });
-      console.log(chalk.green(`📊 Results saved to: ${outputFile}`));
-      if (fs.existsSync(dashboardReport)) {
-        console.log(chalk.green(`📈 k6 dashboard report: ${dashboardReport}`));
-      }
-      
-      // Parse logs for comparison data
-      if (fs.existsSync(logFile)) {
-        await this.parseComparisonLogs(logFile, outputDir);
-      }
-    } catch (error) {
-      // Even if K6 fails, try to parse any comparison data
-      if (fs.existsSync(logFile)) {
-        await this.parseComparisonLogs(logFile, outputDir);
-      }
-      if (fs.existsSync(dashboardReport)) {
-        console.log(chalk.yellow(`📈 k6 dashboard report (partial): ${dashboardReport}`));
-      }
+
+    console.log(chalk.gray(`Running: k6 ${args.join(' ')}`));
+    if (live) {
+      console.log(chalk.blue('📈 k6 web dashboard: http://127.0.0.1:5665'));
+    }
+
+    // spawn (not execSync) so the HTTP service stays responsive while k6 runs
+    const exitCode = await new Promise<number>((resolve, reject) => {
+      const child = spawn('k6', args, { env, stdio: 'inherit' });
+      child.on('error', reject);
+      child.on('close', (code) => resolve(code ?? 1));
+    });
+
+    if (fs.existsSync(logFile)) {
+      await this.parseComparisonLogs(logFile, outputDir);
+    }
+    if (fs.existsSync(dashboardReport)) {
+      console.log(
+        chalk[exitCode === 0 ? 'green' : 'yellow'](
+          `📈 k6 dashboard report${exitCode === 0 ? '' : ' (partial)'}: ${dashboardReport}`
+        )
+      );
+    }
+    if (exitCode !== 0) {
       throw new Error('K6 test execution failed');
     }
+    console.log(chalk.green(`📊 Results saved to: ${outputFile}`));
   }
 
   private async parseComparisonLogs(logFile: string, outputDir: string): Promise<void> {
@@ -419,6 +420,8 @@ export class SynapseRunner {
         url2,
         result
       });
+      // let the HTTP service handle other requests between pairs
+      await new Promise((r) => setImmediate(r));
     }
 
     console.log('\n📊 Generating comparison report...');

@@ -1,0 +1,17 @@
+<span class="config-list__actions">
+  <button
+    type="button"
+    class="btn btn--primary"
+    data-trigger-config="<%= c.name %>"
+    data-compare="<%= c.comparisonEnabled ? 'true' : 'false' %>"
+  >Trigger</button>
+  <% if (c.comparisonEnabled) { %>
+    <button
+      type="button"
+      class="btn btn--quiet"
+      data-trigger-config="<%= c.name %>"
+      data-compare-only="true"
+      title="Skip k6 load test; run image/text comparison only"
+    >Compare only</button>
+  <% } %>
+</span>

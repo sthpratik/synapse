@@ -21,7 +21,7 @@ export function createUiRouter(store: RunStore, configs: ConfigResolver, queue: 
       ok: true,
       queueDepth: queue.depth,
       running: queue.running,
-      maxConcurrent: Number(process.env.MAX_CONCURRENT_RUNS || 1),
+      maxConcurrent: Number(process.env.MAX_CONCURRENT_RUNS || 2),
       reportTtlDays: Number(process.env.REPORT_TTL_DAYS || 30)
     });
   });
