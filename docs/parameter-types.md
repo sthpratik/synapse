@@ -2,6 +2,15 @@
 
 Synapse supports multiple parameter types for dynamic URL construction and data generation. Each type serves specific testing scenarios.
 
+## Where parameters apply
+
+| Config key | Used for | Becomes query string? |
+|---|---|---|
+| `parameters` | URL / query construction (construct mode) | Yes |
+| `bodyParameters` | `{{name}}` placeholders in `request.body` or CSV body cells | No |
+
+Same type definitions (`integer`, `string`, `array`, …) work in both lists. Prefer separate lists so body-only fields never appear as `?rwidth=`.
+
 ## Integer Parameters
 
 Generates random integers within a specified range for numeric IDs, pagination, or counters.
@@ -260,3 +269,30 @@ This generates URLs like:
 ```
 https://api.example.com/process?callback=https%3A//webhook.site/abc123
 ```
+
+## Body parameters example (ROFU-style)
+
+```yaml
+bodyParameters:
+  - name: "rwidth"
+    type: "integer"
+    min: 300
+    max: 970
+  - name: "rheight"
+    type: "integer"
+    min: 90
+    max: 250
+
+request:
+  method: "POST"
+  body: '{"rwidth":{{rwidth}},"rheight":{{rheight}},"company_id":81860}'
+```
+
+Or in a CSV `body` column:
+
+```csv
+body
+"{""rwidth"":{{rwidth}},""rheight"":{{rheight}},""blueprint_key"":""temp/abc""}"
+```
+
+Each request rolls new values and substitutes before POST. Compare-only uses one substitution per row for both environments.

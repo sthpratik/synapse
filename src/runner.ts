@@ -394,11 +394,24 @@ export class SynapseRunner {
       }
     });
 
+    const { ParameterGenerator } = await import('./generators/parameterGenerator.js');
+    const { applyBodyTemplate } = await import('./utils/bodyTemplate.js');
+    const paramGen = config.bodyParameters?.length ? new ParameterGenerator() : null;
+
     const results = [];
     for (let i = 0; i < pairs.length; i++) {
-      const { url1, url2, body } = pairs[i];
+      const { url1, url2, body: pairBody } = pairs[i];
       process.stdout.write(`\r⏳ Comparing ${i + 1}/${pairs.length}...`);
-      
+
+      let body = pairBody ?? config.request?.body;
+      if (body && paramGen && config.bodyParameters?.length) {
+        const generated = await paramGen.generateParameterSet(config.bodyParameters);
+        body = applyBodyTemplate(
+          body,
+          Object.fromEntries(generated.map((p) => [p.name, p.value]))
+        );
+      }
+
       const result = await comparator.compare(url1, url2, body != null ? { body } : undefined);
       results.push({
         row: i + 1,

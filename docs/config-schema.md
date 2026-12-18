@@ -32,7 +32,7 @@ k6Options:
   thresholds:
     http_req_duration: ["p(95)<500"]
 
-# URL construction parameters
+# URL query parameters (construct mode) — unchanged
 parameters:
   - name: "userId"
     type: "integer"
@@ -59,6 +59,18 @@ parameters:
     file: "./data/urls.csv"
     encoding: "base64"
 
+# Body placeholders only (does NOT become query params)
+# Put {{name}} in request.body or CSV bodyColumn values
+bodyParameters:
+  - name: "rwidth"
+    type: "integer"
+    min: 300
+    max: 970
+  - name: "rheight"
+    type: "integer"
+    min: 90
+    max: 250
+
 # Batch mode configuration
 batch:
   file: "./data/test-urls.csv"
@@ -67,7 +79,7 @@ batch:
 
 # HTTP request configuration
 request:
-  method: "GET"           # use POST with batch.bodyColumn for ROFU-style APIs
+  method: "GET"           # use POST with bodyParameters / batch.bodyColumn
   headers:
     "Content-Type": "application/json"
   body: |
@@ -84,6 +96,44 @@ comparison:
   timeout: 30000
   reportFormat: "csv"  # or "json"
 ```
+
+## Body parameters (`bodyParameters`)
+
+Separate from `parameters` (query). Same types (`integer`, `string`, `array`, `csv`, `static`, …). Values fill `{{name}}` in `request.body` or CSV `batch.bodyColumn` bodies. Requires `POST` / `PUT` / `PATCH`.
+
+```yaml
+baseUrl: "https://rofu-kino-dev.cnvr.in/rofu/"
+execution:
+  mode: "construct"
+  iterations: 20
+
+bodyParameters:
+  - name: "rwidth"
+    type: "integer"
+    min: 300
+    max: 970
+  - name: "rheight"
+    type: "integer"
+    min: 90
+    max: 250
+
+request:
+  method: "POST"
+  headers:
+    Content-Type: "application/json"
+  body: |
+    {"rwidth":{{rwidth}},"rheight":{{rheight}},"blueprint_key":"temp/abc","quality":100}
+
+comparison:
+  enabled: true
+  type: "image"
+  baseUrl2: "https://rofu-kino-stage.cnvr.in/rofu/"
+```
+
+- Numbers: unquoted `{{rwidth}}` so JSON stays valid.
+- Strings: quoted `"{{blueprint}}"`.
+- Need the same name on the query string too? Duplicate it under `parameters` (independent roll) or use the same literal in both places intentionally.
+- Construct mode may use `parameters` and/or `bodyParameters`.
 
 ## Comparison Configuration
 

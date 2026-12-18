@@ -9,6 +9,7 @@ Install the package `synapse-surge`; run `synapse` or `synapse-surge`.
 Synapse generates K6 load testing scripts from simple YAML configurations, supporting:
 
 - ✅ Dynamic URL construction with parameters
+- ✅ Dynamic POST bodies via `bodyParameters` + `{{placeholders}}`
 - ✅ Multiple parameter types (integer, string, array, CSV, static)
 - ✅ Batch mode with pre-built URLs
 - ✅ Full K6 feature integration

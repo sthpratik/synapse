@@ -5,6 +5,8 @@ export interface SynapseConfig {
   execution: ExecutionConfig;
   k6Options?: K6Options;
   parameters?: Parameter[];
+  /** Dynamic values for `{{name}}` placeholders in request/CSV bodies (not query params). */
+  bodyParameters?: Parameter[];
   batch?: BatchConfig;
   request?: RequestConfig;
   output?: OutputConfig;

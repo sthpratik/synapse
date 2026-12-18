@@ -67,6 +67,7 @@ export class ConfigValidator {
       }).required(),
       k6Options: Joi.object().optional(),
       parameters: Joi.array().items(parameterSchema).optional(),
+      bodyParameters: Joi.array().items(parameterSchema).optional(),
       batch: Joi.object({
         file: Joi.string().required(),
         column: Joi.string().optional(),
@@ -106,34 +107,28 @@ export class ConfigValidator {
 
   private async validateCustomRules(config: SynapseConfig): Promise<void> {
     // Validate execution mode consistency
-    if (config.execution.mode === 'construct' && !config.parameters) {
-      throw new Error('Construct mode requires parameters to be defined');
+    if (
+      config.execution.mode === 'construct' &&
+      !config.parameters?.length &&
+      !config.bodyParameters?.length
+    ) {
+      throw new Error('Construct mode requires parameters and/or bodyParameters');
     }
 
     if (config.execution.mode === 'batch' && !config.batch) {
       throw new Error('Batch mode requires batch configuration');
     }
 
-    // Validate file existence for CSV and URL parameters
-    if (config.parameters) {
-      for (const param of config.parameters) {
-        if ((param.type === 'csv' || param.type === 'url') && param.file) {
-          if (!fs.existsSync(param.file)) {
-            throw new Error(`File not found for parameter '${param.name}': ${param.file}`);
-          }
-        }
+    this.validateParameterList(config.parameters, 'parameter');
+    this.validateParameterList(config.bodyParameters, 'bodyParameter');
 
-        if (param.type === 'array' && (!param.values || param.values.length === 0)) {
-          throw new Error(`Array parameter '${param.name}' must have at least one value`);
-        }
-
-        if (param.type === 'integer' && param.min !== undefined && param.max !== undefined && param.min > param.max) {
-          throw new Error(`Invalid range for parameter '${param.name}': min (${param.min}) > max (${param.max})`);
-        }
-
-        if (param.type === 'static' && param.value === undefined) {
-          throw new Error(`Static parameter '${param.name}' must have value defined`);
-        }
+    if (config.bodyParameters?.length) {
+      const method = (config.request?.method || 'GET').toUpperCase();
+      if (!['POST', 'PUT', 'PATCH'].includes(method)) {
+        throw new Error('bodyParameters requires request.method POST, PUT, or PATCH');
+      }
+      if (!config.request?.body && !config.batch?.bodyColumn) {
+        throw new Error('bodyParameters requires request.body or batch.bodyColumn with {{name}} placeholders');
       }
     }
 
@@ -164,6 +159,29 @@ export class ConfigValidator {
       
       if (config.comparison.threshold !== undefined && (config.comparison.threshold < 0 || config.comparison.threshold > 1)) {
         throw new Error('Comparison threshold must be between 0 and 1');
+      }
+    }
+  }
+
+  private validateParameterList(
+    list: SynapseConfig['parameters'],
+    label: string
+  ): void {
+    if (!list) return;
+    for (const param of list) {
+      if ((param.type === 'csv' || param.type === 'url') && param.file) {
+        if (!fs.existsSync(param.file)) {
+          throw new Error(`File not found for ${label} '${param.name}': ${param.file}`);
+        }
+      }
+      if (param.type === 'array' && (!param.values || param.values.length === 0)) {
+        throw new Error(`Array ${label} '${param.name}' must have at least one value`);
+      }
+      if (param.type === 'integer' && param.min !== undefined && param.max !== undefined && param.min > param.max) {
+        throw new Error(`Invalid range for ${label} '${param.name}': min (${param.min}) > max (${param.max})`);
+      }
+      if (param.type === 'static' && param.value === undefined) {
+        throw new Error(`Static ${label} '${param.name}' must have value defined`);
       }
     }
   }

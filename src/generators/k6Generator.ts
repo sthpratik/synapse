@@ -53,10 +53,92 @@ ${this.generateMainFunction()}
   }
 
   private async generateTestData(): Promise<string> {
-    if (this.config.execution.mode === 'batch') {
-      return await this.generateBatchData();
-    } else {
-      return await this.generateConstructData();
+    const urlData =
+      this.config.execution.mode === 'batch'
+        ? await this.generateBatchData()
+        : await this.generateConstructData();
+    const bodyBuilder = await this.generateBodyBuilder();
+    return `${urlData}\n\n${bodyBuilder}`;
+  }
+
+  private async generateBodyBuilder(): Promise<string> {
+    const bodyParams = this.config.bodyParameters;
+    if (!bodyParams?.length) {
+      return `
+function buildBody(template) {
+  return template == null || template === '' ? null : template;
+}`;
+    }
+
+    const generators = bodyParams
+      .map((param) => this.parameterGeneratorSnippet(param, 'Body'))
+      .join('\n');
+
+    const substitutions = bodyParams
+      .map(
+        (param) =>
+          `  body = body.split('{{${param.name}}}').join(String(${param.name}));`
+      )
+      .join('\n');
+
+    const csvLoaders = await Promise.all(
+      bodyParams
+        .filter((param) => param.type === 'csv')
+        .map(async (param) => {
+          const data = await this.loadCsvColumn(param.file!, param.column!);
+          return `const ${param.name}BodyData = ${JSON.stringify(data)};`;
+        })
+    );
+
+    return `
+${csvLoaders.join('\n')}
+
+function buildBody(template) {
+  if (template == null || template === '') return null;
+${generators}
+  let body = String(template);
+${substitutions}
+  return body;
+}`;
+  }
+
+  private parameterGeneratorSnippet(param: {
+    name: string;
+    type: string;
+    min?: number;
+    max?: number;
+    length?: number;
+    charset?: string;
+    customChars?: string;
+    values?: (string | number)[];
+    file?: string;
+    value?: string | number;
+  }, dataSuffix = ''): string {
+    switch (param.type) {
+      case 'integer':
+        return `
+  const ${param.name} = Math.floor(Math.random() * (${param.max || 100} - ${param.min || 0} + 1)) + ${param.min || 0};`;
+      case 'string': {
+        const charset = this.getCharsetForScript(param.charset || 'alphanumeric', param.customChars);
+        return `
+  const ${param.name}Charset = '${charset}';
+  let ${param.name} = '';
+  for (let i = 0; i < ${param.length || 10}; i++) {
+    ${param.name} += ${param.name}Charset.charAt(Math.floor(Math.random() * ${param.name}Charset.length));
+  }`;
+      }
+      case 'array':
+        return `
+  const ${param.name}Values = ${JSON.stringify(param.values)};
+  const ${param.name} = ${param.name}Values[Math.floor(Math.random() * ${param.name}Values.length)];`;
+      case 'csv':
+        return `
+  const ${param.name} = ${param.name}${dataSuffix}Data[Math.floor(Math.random() * ${param.name}${dataSuffix}Data.length)];`;
+      case 'static':
+        return `
+  const ${param.name} = ${JSON.stringify(param.value)};`;
+      default:
+        return `  const ${param.name} = 'default';`;
     }
   }
 
@@ -87,44 +169,9 @@ function constructUrl() {
 }`;
     }
 
-    const parameterGenerators = this.config.parameters.map(param => {
-      switch (param.type) {
-        case 'integer':
-          return `
-  // ${param.name}: integer parameter
-  const ${param.name} = Math.floor(Math.random() * (${param.max || 100} - ${param.min || 0} + 1)) + ${param.min || 0};`;
-        
-        case 'string':
-          const charset = this.getCharsetForScript(param.charset || 'alphanumeric', param.customChars);
-          return `
-  // ${param.name}: string parameter
-  const ${param.name}Charset = '${charset}';
-  let ${param.name} = '';
-  for (let i = 0; i < ${param.length || 10}; i++) {
-    ${param.name} += ${param.name}Charset.charAt(Math.floor(Math.random() * ${param.name}Charset.length));
-  }`;
-        
-        case 'array':
-          return `
-  // ${param.name}: array parameter
-  const ${param.name}Values = ${JSON.stringify(param.values)};
-  const ${param.name} = ${param.name}Values[Math.floor(Math.random() * ${param.name}Values.length)];`;
-        
-        case 'csv':
-          // For CSV, we'll pre-load the data
-          return `
-  // ${param.name}: csv parameter (loaded from ${param.file})
-  const ${param.name} = ${param.name}Data[Math.floor(Math.random() * ${param.name}Data.length)];`;
-        
-        case 'static':
-          return `
-  // ${param.name}: static parameter
-  const ${param.name} = ${JSON.stringify(param.value)};`;
-        
-        default:
-          return `  const ${param.name} = 'default';`;
-      }
-    }).join('\n');
+    const parameterGenerators = this.config.parameters
+      .map((param) => this.parameterGeneratorSnippet(param))
+      .join('\n');
 
     // Generate CSV data loading
     const csvDataLoaders = await Promise.all(
@@ -163,12 +210,19 @@ ${this.config.parameters.map(param =>
     const batchBodies = Boolean(this.config.batch?.bodyColumn);
     const httpMethod = method.toLowerCase();
     const isBodyMethod = ['post', 'put', 'patch'].includes(httpMethod);
-
     const headerLiteral = JSON.stringify(headers);
     const useBatch = this.config.execution.mode === 'batch';
+    const staticBodyLiteral = JSON.stringify(staticBody ?? null);
 
     if (this.config.comparison?.enabled) {
-      return this.generateComparisonFunction(httpMethod, isBodyMethod, headerLiteral, staticBody, useBatch, batchBodies);
+      return this.generateComparisonFunction(
+        httpMethod,
+        isBodyMethod,
+        headerLiteral,
+        staticBodyLiteral,
+        useBatch,
+        batchBodies
+      );
     }
 
     if (useBatch && batchBodies) {
@@ -176,8 +230,9 @@ ${this.config.parameters.map(param =>
 export default function() {
   const req = getRandomRequest();
   const url = req.url;
+  const body = buildBody(req.body);
   const params = { headers: ${headerLiteral} };
-  const response = http.${httpMethod}(url, req.body${isBodyMethod ? '' : ' || null'}, params);
+  const response = http.${httpMethod}(url, body, params);
   
   check(response, {
     'status is 200': (r) => r.status === 200,
@@ -189,17 +244,16 @@ export default function() {
     }
 
     const urlExpr = useBatch ? 'getRandomUrl()' : 'constructUrl()';
-    const bodyArg = isBodyMethod && staticBody ? JSON.stringify(staticBody) : 'null';
-    const hasParams = Object.keys(headers).length > 0 || (isBodyMethod && staticBody);
-    const paramsArg = hasParams
-      ? `, { headers: ${headerLiteral} }`
-      : '';
+    const bodyExpr = isBodyMethod ? `buildBody(${staticBodyLiteral})` : 'null';
+    const hasParams = Object.keys(headers).length > 0 || isBodyMethod;
+    const paramsArg = hasParams ? `, { headers: ${headerLiteral} }` : '';
 
     if (isBodyMethod) {
       return `
 export default function() {
   const url = ${urlExpr};
-  const response = http.${httpMethod}(url, ${bodyArg}${paramsArg});
+  const body = ${bodyExpr};
+  const response = http.${httpMethod}(url, body${paramsArg});
   
   check(response, {
     'status is 200': (r) => r.status === 200,
@@ -229,16 +283,16 @@ export default function() {
     httpMethod: string,
     isBodyMethod: boolean,
     headerLiteral: string,
-    staticBody: string | undefined,
+    staticBodyLiteral: string,
     useBatch: boolean,
     batchBodies: boolean
   ): string {
     const comparison = this.config.comparison!;
     const pickUrl = useBatch
       ? batchBodies
-        ? `const req = getRandomRequest();\n  const url1 = req.url;\n  const body = req.body;`
-        : `const url1 = getRandomUrl();\n  const body = ${JSON.stringify(staticBody || null)};`
-      : `const url1 = constructUrl();\n  const body = ${JSON.stringify(staticBody || null)};`;
+        ? `const req = getRandomRequest();\n  const url1 = req.url;\n  const body = buildBody(req.body);`
+        : `const url1 = getRandomUrl();\n  const body = buildBody(${staticBodyLiteral});`
+      : `const url1 = constructUrl();\n  const body = buildBody(${staticBodyLiteral});`;
 
     const call1 = isBodyMethod
       ? `http.${httpMethod}(url1, body, { headers: ${headerLiteral} })`

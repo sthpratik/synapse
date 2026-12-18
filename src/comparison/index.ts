@@ -62,10 +62,10 @@ export class Comparator {
 
   constructor(config: ComparisonConfig = { type: 'image' }) {
     this.config = {
-      timeout: 30000,
-      threshold: 0.1,
-      frameMode: 'all',
-      ...config
+      ...config,
+      timeout: config.timeout ?? 30000,
+      threshold: config.threshold ?? 0.1,
+      frameMode: config.frameMode ?? 'all'
     };
     this.screenshotter = new Screenshotter(
       config.screenshot, 
