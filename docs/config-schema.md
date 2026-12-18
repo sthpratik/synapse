@@ -62,11 +62,12 @@ parameters:
 # Batch mode configuration
 batch:
   file: "./data/test-urls.csv"
-  column: "url"
+  column: "url"           # URL/path column (optional if bodyColumn alone)
+  # bodyColumn: "body"    # per-row POST/PUT/PATCH body (uses baseUrl when no column)
 
 # HTTP request configuration
 request:
-  method: "GET"
+  method: "GET"           # use POST with batch.bodyColumn for ROFU-style APIs
   headers:
     "Content-Type": "application/json"
   body: |

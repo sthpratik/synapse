@@ -69,8 +69,11 @@ export class ConfigValidator {
       parameters: Joi.array().items(parameterSchema).optional(),
       batch: Joi.object({
         file: Joi.string().required(),
-        column: Joi.string().required()
-      }).when('execution.mode', { is: 'batch', then: Joi.required() }),
+        column: Joi.string().optional(),
+        bodyColumn: Joi.string().optional()
+      })
+        .or('column', 'bodyColumn')
+        .when('execution.mode', { is: 'batch', then: Joi.required() }),
       request: Joi.object({
         method: Joi.string().valid('GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS').optional(),
         headers: Joi.object().pattern(Joi.string(), Joi.string()).optional(),
@@ -137,6 +140,15 @@ export class ConfigValidator {
     // Validate batch file existence
     if (config.batch?.file && !fs.existsSync(config.batch.file)) {
       throw new Error(`Batch file not found: ${config.batch.file}`);
+    }
+    if (config.batch && !config.batch.column && !config.batch.bodyColumn) {
+      throw new Error('Batch mode requires column and/or bodyColumn');
+    }
+    if (config.batch?.bodyColumn) {
+      const method = (config.request?.method || 'GET').toUpperCase();
+      if (!['POST', 'PUT', 'PATCH'].includes(method)) {
+        throw new Error('batch.bodyColumn requires request.method POST, PUT, or PATCH');
+      }
     }
 
     // Validate execution settings

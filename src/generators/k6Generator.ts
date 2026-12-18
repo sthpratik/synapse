@@ -65,13 +65,17 @@ ${this.generateMainFunction()}
       throw new Error('Batch mode requires batch configuration');
     }
 
-    const urls = await this.loadUrlsFromCsv(this.config.batch.file, this.config.batch.column);
-    
+    const requests = await this.loadBatchRequests();
+
     return `
-const testUrls = ${JSON.stringify(urls, null, 2)};
+const testRequests = ${JSON.stringify(requests, null, 2)};
+
+function getRandomRequest() {
+  return testRequests[Math.floor(Math.random() * testRequests.length)];
+}
 
 function getRandomUrl() {
-  return testUrls[Math.floor(Math.random() * testUrls.length)];
+  return getRandomRequest().url;
 }`;
   }
 
@@ -153,34 +157,64 @@ ${this.config.parameters.map(param =>
   }
 
   private generateMainFunction(): string {
-    const method = this.config.request?.method || 'GET';
+    const method = (this.config.request?.method || 'GET').toUpperCase();
     const headers = this.config.request?.headers || {};
-    const body = this.config.request?.body;
+    const staticBody = this.config.request?.body;
+    const batchBodies = Boolean(this.config.batch?.bodyColumn);
+    const httpMethod = method.toLowerCase();
+    const isBodyMethod = ['post', 'put', 'patch'].includes(httpMethod);
 
-    let requestOptions = '';
-    if (Object.keys(headers).length > 0 || body) {
-      const options: any = {};
-      if (Object.keys(headers).length > 0) {
-        options.headers = headers;
-      }
-      if (body && (method === 'POST' || method === 'PUT' || method === 'PATCH')) {
-        options.body = body;
-      }
-      requestOptions = `, ${JSON.stringify(options, null, 2)}`;
-    }
+    const headerLiteral = JSON.stringify(headers);
+    const useBatch = this.config.execution.mode === 'batch';
 
-    const urlFunction = this.config.execution.mode === 'batch' ? 'getRandomUrl()' : 'constructUrl()';
-
-    // Generate comparison logic if enabled
     if (this.config.comparison?.enabled) {
-      return this.generateComparisonFunction(urlFunction, method, requestOptions);
+      return this.generateComparisonFunction(httpMethod, isBodyMethod, headerLiteral, staticBody, useBatch, batchBodies);
     }
 
+    if (useBatch && batchBodies) {
+      return `
+export default function() {
+  const req = getRandomRequest();
+  const url = req.url;
+  const params = { headers: ${headerLiteral} };
+  const response = http.${httpMethod}(url, req.body${isBodyMethod ? '' : ' || null'}, params);
+  
+  check(response, {
+    'status is 200': (r) => r.status === 200,
+    'response time < 500ms': (r) => r.timings.duration < 500,
+  });
+  
+  sleep(1);
+}`;
+    }
+
+    const urlExpr = useBatch ? 'getRandomUrl()' : 'constructUrl()';
+    const bodyArg = isBodyMethod && staticBody ? JSON.stringify(staticBody) : 'null';
+    const hasParams = Object.keys(headers).length > 0 || (isBodyMethod && staticBody);
+    const paramsArg = hasParams
+      ? `, { headers: ${headerLiteral} }`
+      : '';
+
+    if (isBodyMethod) {
+      return `
+export default function() {
+  const url = ${urlExpr};
+  const response = http.${httpMethod}(url, ${bodyArg}${paramsArg});
+  
+  check(response, {
+    'status is 200': (r) => r.status === 200,
+    'response time < 500ms': (r) => r.timings.duration < 500,
+  });
+  
+  sleep(1);
+}`;
+    }
+
+    const getParams = Object.keys(headers).length > 0 ? `, { headers: ${headerLiteral} }` : '';
     return `
 export default function() {
-  const url = ${urlFunction};
-  
-  const response = http.${method.toLowerCase()}(url${requestOptions});
+  const url = ${urlExpr};
+  const response = http.${httpMethod}(url${getParams});
   
   check(response, {
     'status is 200': (r) => r.status === 200,
@@ -191,9 +225,28 @@ export default function() {
 }`;
   }
 
-  private generateComparisonFunction(urlFunction: string, method: string, requestOptions: string): string {
+  private generateComparisonFunction(
+    httpMethod: string,
+    isBodyMethod: boolean,
+    headerLiteral: string,
+    staticBody: string | undefined,
+    useBatch: boolean,
+    batchBodies: boolean
+  ): string {
     const comparison = this.config.comparison!;
-    
+    const pickUrl = useBatch
+      ? batchBodies
+        ? `const req = getRandomRequest();\n  const url1 = req.url;\n  const body = req.body;`
+        : `const url1 = getRandomUrl();\n  const body = ${JSON.stringify(staticBody || null)};`
+      : `const url1 = constructUrl();\n  const body = ${JSON.stringify(staticBody || null)};`;
+
+    const call1 = isBodyMethod
+      ? `http.${httpMethod}(url1, body, { headers: ${headerLiteral} })`
+      : `http.${httpMethod}(url1, { headers: ${headerLiteral} })`;
+    const call2 = isBodyMethod
+      ? `http.${httpMethod}(url2, body, { headers: ${headerLiteral} })`
+      : `http.${httpMethod}(url2, { headers: ${headerLiteral} })`;
+
     return `
 import { SharedArray } from 'k6/data';
 
@@ -203,14 +256,14 @@ const comparisonData = new SharedArray('comparison-results', function () {
 });
 
 export default function() {
-  const url1 = ${urlFunction};
+  ${pickUrl}
   const url2 = url1.replace('${this.config.baseUrl}', '${comparison.baseUrl2}');
   
   const startTime = Date.now();
   
   // Make both requests
-  const response1 = http.${method.toLowerCase()}(url1${requestOptions});
-  const response2 = http.${method.toLowerCase()}(url2${requestOptions});
+  const response1 = ${call1};
+  const response2 = ${call2};
   
   const responseTime = Date.now() - startTime;
   
@@ -269,24 +322,43 @@ export default function() {
     return path.startsWith('/') ? `${base}${path}` : `${base}/${path}`;
   }
 
-  private async loadUrlsFromCsv(filePath: string, column: string): Promise<string[]> {
+  private async loadBatchRequests(): Promise<Array<{ url: string; body?: string }>> {
+    if (!this.config.batch) throw new Error('Batch mode requires batch configuration');
+    const { file, column, bodyColumn } = this.config.batch;
+    const rows = await this.loadCsvRows(file);
+    const baseUrl = this.config.baseUrl;
+
+    return rows
+      .map((row) => {
+        const pathOrUrl = column ? (row[column] || '').trim() : '';
+        const body = bodyColumn ? (row[bodyColumn] || '').trim() : undefined;
+        if (column && !pathOrUrl) return null;
+        if (bodyColumn && !body) return null;
+        const url = pathOrUrl ? this.resolveBatchUrl(pathOrUrl) : baseUrl;
+        return body !== undefined ? { url, body } : { url };
+      })
+      .filter((r): r is { url: string; body?: string } => r != null);
+  }
+
+  private loadCsvRows(filePath: string): Promise<Record<string, string>[]> {
     return new Promise((resolve, reject) => {
-      const urls: string[] = [];
-      
+      const rows: Record<string, string>[] = [];
       fs.createReadStream(filePath)
         .pipe(csv())
-        .on('data', (data: any) => {
-          if (data[column]) {
-            urls.push(this.resolveBatchUrl(data[column]));
-          }
-        })
-        .on('end', () => resolve(urls))
+        .on('data', (data: Record<string, string>) => rows.push(data))
+        .on('end', () => resolve(rows))
         .on('error', reject);
     });
   }
 
+  private async loadUrlsFromCsv(filePath: string, column: string): Promise<string[]> {
+    const rows = await this.loadCsvRows(filePath);
+    return rows.map((r) => r[column]).filter(Boolean).map((v) => this.resolveBatchUrl(v));
+  }
+
   private async loadCsvColumn(filePath: string, column: string): Promise<string[]> {
-    return this.loadUrlsFromCsv(filePath, column);
+    const rows = await this.loadCsvRows(filePath);
+    return rows.map((r) => r[column]).filter((v) => v != null && String(v).length > 0);
   }
 
   private getCharsetForScript(type: string, customChars?: string): string {

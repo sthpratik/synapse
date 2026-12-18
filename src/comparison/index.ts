@@ -4,6 +4,12 @@ import sharp from 'sharp';
 import pixelmatch from 'pixelmatch';
 import { Screenshotter } from './screenshotter.js';
 
+export interface FetchRequestOptions {
+  method?: string;
+  headers?: Record<string, string>;
+  body?: string;
+}
+
 export interface ComparisonConfig {
   type: 'image' | 'text' | 'screenshot' | 'visual-text';
   timeout?: number;
@@ -19,6 +25,8 @@ export interface ComparisonConfig {
   };
   saveScreenshots?: boolean;
   outputDir?: string;
+  /** Default HTTP method/headers for image/text fetches (POST bodies passed per compare call). */
+  request?: FetchRequestOptions;
 }
 
 export interface ComparisonResult {
@@ -66,8 +74,13 @@ export class Comparator {
     );
   }
 
-  async compare(url1: string, url2: string): Promise<ComparisonResult> {
+  async compare(
+    url1: string,
+    url2: string,
+    fetchOpts?: FetchRequestOptions
+  ): Promise<ComparisonResult> {
     const startTime = Date.now();
+    const req = { ...this.config.request, ...fetchOpts };
     
     try {
       if (this.config.type === 'screenshot') {
@@ -79,8 +92,8 @@ export class Comparator {
       }
 
       const [response1, response2] = await Promise.all([
-        this.fetchContent(url1),
-        this.fetchContent(url2)
+        this.fetchContent(url1, req),
+        this.fetchContent(url2, req)
       ]);
 
       const responseTime = Date.now() - startTime;
@@ -114,30 +127,46 @@ export class Comparator {
     }
   }
 
-  private async fetchContent(url: string): Promise<{ success: boolean; data?: Buffer; status: number; contentType?: string; error?: string }> {
+  private async fetchContent(
+    url: string,
+    opts: FetchRequestOptions = {}
+  ): Promise<{ success: boolean; data?: Buffer; status: number; contentType?: string; error?: string }> {
     return new Promise((resolve) => {
       const client = url.startsWith('https') ? https : http;
-      const timeout = setTimeout(() => {
-        resolve({ success: false, status: 0, error: 'Timeout' });
-      }, this.config.timeout);
+      const method = (opts.method || 'GET').toUpperCase();
+      const headers: Record<string, string> = { ...(opts.headers || {}) };
+      const body = opts.body;
+      if (body && !headers['Content-Type'] && !headers['content-type']) {
+        headers['Content-Type'] = 'application/json';
+      }
+      if (body) {
+        headers['Content-Length'] = String(Buffer.byteLength(body));
+      }
 
-      client.get(url, (res) => {
-        clearTimeout(timeout);
-        
+      let settled = false;
+      const finish = (result: { success: boolean; data?: Buffer; status: number; contentType?: string; error?: string }) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(result);
+      };
+
+      const req = client.request(url, { method, headers }, (res) => {
         const statusCode = res.statusCode || 0;
         const contentType = res.headers['content-type'] || '';
-        
+
         if (statusCode < 200 || statusCode >= 300) {
-          resolve({ success: false, status: statusCode, error: `HTTP ${statusCode}` });
+          res.resume();
+          finish({ success: false, status: statusCode, error: `HTTP ${statusCode}` });
           return;
         }
 
-        // Check content type for images
         if (this.config.type === 'image' && !contentType.startsWith('image/')) {
-          resolve({ 
-            success: false, 
-            status: statusCode, 
-            error: `Invalid content-type: ${contentType} (expected image/*)` 
+          res.resume();
+          finish({
+            success: false,
+            status: statusCode,
+            error: `Invalid content-type: ${contentType} (expected image/*)`
           });
           return;
         }
@@ -145,15 +174,26 @@ export class Comparator {
         const chunks: Buffer[] = [];
         res.on('data', (chunk) => chunks.push(chunk));
         res.on('end', () => {
-          resolve({ success: true, data: Buffer.concat(chunks), status: statusCode, contentType });
+          finish({ success: true, data: Buffer.concat(chunks), status: statusCode, contentType });
         });
         res.on('error', (error) => {
-          resolve({ success: false, status: statusCode, error: error.message });
+          finish({ success: false, status: statusCode, error: error.message });
         });
-      }).on('error', (error) => {
-        clearTimeout(timeout);
-        resolve({ success: false, status: 0, error: error.message });
       });
+
+      const timer = setTimeout(() => {
+        req.destroy();
+        finish({ success: false, status: 0, error: 'Timeout' });
+      }, this.config.timeout);
+
+      req.on('error', (error) => {
+        finish({ success: false, status: 0, error: error.message });
+      });
+
+      if (body && ['POST', 'PUT', 'PATCH'].includes(method)) {
+        req.write(body);
+      }
+      req.end();
     });
   }
 

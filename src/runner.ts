@@ -371,11 +371,10 @@ export class SynapseRunner {
       console.log(chalk.yellow('📁 Debug mode: Screenshots will be saved to output/screenshots/'));
     }
     
-    // Generate URLs using the same logic as K6 script
-    const generator = new K6Generator(config);
-    const urls = await this.generateUrlsForComparison(config);
+    // Generate URL pairs (and optional POST bodies) using the same logic as K6
+    const pairs = await this.generateUrlsForComparison(config);
     
-    console.log(chalk.blue(`📊 Generated ${urls.length} URL pairs for comparison`));
+    console.log(chalk.blue(`📊 Generated ${pairs.length} URL pairs for comparison`));
     
     // Run comparison directly
     const { Comparator } = await import('./comparison/index.js');
@@ -387,15 +386,20 @@ export class SynapseRunner {
       maxFrames: config.comparison!.maxFrames,
       screenshot: config.comparison!.screenshot,
       saveScreenshots: saveScreenshots,
-      outputDir: outputDir
+      outputDir: outputDir,
+      request: {
+        method: config.request?.method,
+        headers: config.request?.headers,
+        body: config.request?.body
+      }
     });
 
     const results = [];
-    for (let i = 0; i < urls.length; i++) {
-      const { url1, url2 } = urls[i];
-      process.stdout.write(`\r⏳ Comparing ${i + 1}/${urls.length}...`);
+    for (let i = 0; i < pairs.length; i++) {
+      const { url1, url2, body } = pairs[i];
+      process.stdout.write(`\r⏳ Comparing ${i + 1}/${pairs.length}...`);
       
-      const result = await comparator.compare(url1, url2);
+      const result = await comparator.compare(url1, url2, body != null ? { body } : undefined);
       results.push({
         row: i + 1,
         url1,
@@ -418,24 +422,38 @@ export class SynapseRunner {
     console.log(chalk.green(`✅ Comparison complete! Report: ${outputPath}`));
   }
 
-  private async generateUrlsForComparison(config: SynapseConfig): Promise<Array<{url1: string, url2: string}>> {
+  private async generateUrlsForComparison(
+    config: SynapseConfig
+  ): Promise<Array<{ url1: string; url2: string; body?: string }>> {
     if (config.execution.mode === 'batch') {
       if (!config.batch) throw new Error('Batch mode requires batch configuration');
       const { parse } = await import('csv-parse/sync');
       const csvContent = fs.readFileSync(config.batch.file, 'utf-8');
       const records = parse(csvContent, { columns: true, skip_empty_lines: true, trim: true });
       const base = config.baseUrl.replace(/\/$/, '');
-      return records
-        .map((row: Record<string, string>) => (row[config.batch!.column] || '').trim())
-        .filter(Boolean)
-        .map((pathOrUrl: string) => {
-          const url1 = /^https?:\/\//i.test(pathOrUrl)
+      const { column, bodyColumn } = config.batch;
+      const staticBody = config.request?.body;
+
+      const pairs: Array<{ url1: string; url2: string; body?: string }> = [];
+      for (const row of records as Record<string, string>[]) {
+        const pathOrUrl = column ? (row[column] || '').trim() : '';
+        const body = bodyColumn ? (row[bodyColumn] || '').trim() : staticBody;
+        if (column && !pathOrUrl) continue;
+        if (bodyColumn && !body) continue;
+        const url1 = pathOrUrl
+          ? /^https?:\/\//i.test(pathOrUrl)
             ? pathOrUrl
             : pathOrUrl.startsWith('/')
               ? `${base}${pathOrUrl}`
-              : `${base}/${pathOrUrl}`;
-          return { url1, url2: url1.replace(config.baseUrl, config.comparison!.baseUrl2) };
+              : `${base}/${pathOrUrl}`
+          : config.baseUrl;
+        pairs.push({
+          url1,
+          url2: url1.replace(config.baseUrl, config.comparison!.baseUrl2),
+          body: body || undefined
         });
+      }
+      return pairs;
     }
 
     const { ParameterGenerator } = await import('./generators/parameterGenerator.js');
@@ -445,7 +463,7 @@ export class SynapseRunner {
     const urlConstructor = new UrlConstructor(config);
     
     const iterations = config.execution.iterations || 10;
-    const urls = [];
+    const urls: Array<{ url1: string; url2: string; body?: string }> = [];
     
     for (let i = 0; i < iterations; i++) {
       const parameters = config.parameters ? 
@@ -457,7 +475,7 @@ export class SynapseRunner {
       const url1 = urlConstructor.constructUrl(parameters);
       const url2 = url1.replace(config.baseUrl, config.comparison!.baseUrl2);
       
-      urls.push({ url1, url2 });
+      urls.push({ url1, url2, body: config.request?.body });
     }
     
     return urls;

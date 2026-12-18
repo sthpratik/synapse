@@ -74,7 +74,10 @@ export interface Parameter {
 
 export interface BatchConfig {
   file: string;
-  column: string;
+  /** CSV column with URL or path (optional when only bodyColumn is set — uses baseUrl). */
+  column?: string;
+  /** CSV column with per-row request body (POST/PUT/PATCH). */
+  bodyColumn?: string;
 }
 
 export interface RequestConfig {
